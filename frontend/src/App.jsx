@@ -6,30 +6,39 @@ import Navbar from "react-bootstrap/Navbar";
 
 const App = () => {
   
+  const [username, setUsername] = useState(null);
   const [avatar, setGitAvatar] = useState(null);
   const [name, setGitName] = useState(null);
+  const [input, setInput] = useState("");
+  const [createdAt, setCreatedAt] = useState(null);
+  const [followers, setFollowers] = useState(null);
+  const [publicRepos, setPublicRepos] = useState(null);
 
-  useEffect(() => {
-    addGitAvatar();
-    addGitName();
-  } , []);
-
-  async function getGitAccount() {
-    const response = await fetch("https://api.github.com/users/stoltzenburg");
+  async function getGitAccount(username) {
+    const response = await fetch(`https://api.github.com/users/${username}`);
+    if (!response.ok) return null;
     const json = await response.json();
 
     console.log(json);
     return json;
   }
 
-  async function addGitAvatar() {
-    const acc = await getGitAccount();
+  async function loadAccount(username) {
+    const acc = await getGitAccount(username);
+    if (!acc) return;
     setGitAvatar(acc.avatar_url);
+    setGitName(acc.login);
+    setCreatedAt(acc.created_at);
+    setFollowers(acc.followers);
+    setPublicRepos(acc.public_repos);
   }
 
-  async function addGitName() {
-    const acc = await getGitAccount();
-    setGitName(acc.login);
+  function handleSubmit(e) {
+    e.preventDefault();
+    const trimmed = input.trim();
+    if (!trimmed) return;
+    setUsername(trimmed);
+    loadAccount(trimmed);
   }
 
   return (
@@ -42,11 +51,19 @@ const App = () => {
             <Nav.Link href="#home" id="signin">Home</Nav.Link>
           </Nav>
       </Container>
-        <Nav.Link href="#signin" id="signin">Sign In</Nav.Link>
+        <form id ='articleForm' onSubmit={handleSubmit}>
+           <input id="textInput" type="text" value={input}
+           onChange={(e) => setInput(e.target.value)}
+            ></input>
+        <button type="submit">Sign In</button>
+        </form>
       </Navbar>
         <div>
         <img src={avatar}></img>
         <h1>{name}</h1>
+        <h3>{createdAt}</h3>
+        <p>{followers}</p>
+        <p>{publicRepos}</p>
         </div>
       </section>
     </>
