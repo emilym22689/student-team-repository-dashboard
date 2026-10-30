@@ -5,6 +5,7 @@ import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
 import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
+import mockDatabase from './mockDatabase.json'
 
 const App = () => {
   
@@ -43,6 +44,14 @@ const App = () => {
     loadAccount(trimmed);
   }
 
+  /* temp json proof of concept for database */
+  useEffect(() => {
+    fetch('/mockDatabase.json')
+    .then(response => response.json())
+    .then(data => console.log(data));
+  }, [])
+
+
   return (
     <>
       <section>
@@ -72,8 +81,8 @@ const App = () => {
             <p>Created on: {createdAt}</p>
             <p>Followers: {followers}</p>
             <p>Public Repos: {publicRepos}</p>
-            <p>Description: </p>
-            <p>Contact:  </p>
+            <p>Description: {mockDatabase.userDescription} </p> 
+            <p>Contact: {mockDatabase.userContact} </p>
             <button className="edit-btn">Edit</button>
           </div>
         </div>  
