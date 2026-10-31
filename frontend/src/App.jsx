@@ -7,6 +7,9 @@ import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import mockDatabase from './mockDatabase.json'
 
+//temp repopage
+import TempRepoPage from "./TempRepoPage"
+
 const App = () => {
   
   const [username, setUsername] = useState(null);
@@ -50,8 +53,18 @@ const App = () => {
     .then(response => response.json())
     .then(data => console.log(data));
   }, [])
-
-
+  
+  const [page, setPage] = useState("home");
+  if (page === "repoPage") {
+    return (
+      <div className="repo-page">
+        <TempRepoPage />
+        <button className="back-button" onClick={() => setPage("home")}>
+          Back
+        </button>
+      </div>
+    );
+  }
   return (
     <>
       <section>
@@ -93,19 +106,20 @@ const App = () => {
             <Row xs={1} sm={2} md={3} lg={4} className="g-3">
               {/* temporary repo cards */}
               <Col>
-                <div className="repo-card">
-                  <h3>Repo 1</h3>
+                <div className="repo-card" onClick={() => setPage("repoPage")}>
+                    <h3>Repo 1</h3>
                   <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Nulla, error!</p>
+
                 </div>
               </Col>
               <Col>
-                <div className="repo-card">
+                <div className="repo-card" onClick={() => setPage("repoPage")}>
                   <h3>Repo 2</h3>
                   <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Nihil, laudantium!</p>
                 </div>
               </Col>
               <Col>
-                <div className="repo-card">
+                <div className="repo-card" onClick={() => setPage("repoPage")}>
                   <h3>Repo 3</h3>
                   <p>Lorem ipsum dolor sit amet, consectetur adipisicing elit. Nam, veniam.</p>
                 </div>
@@ -121,10 +135,11 @@ const App = () => {
     )
      
     }
-           
+         
       </section>
     </>
   );
+
 };
 
 export default App;

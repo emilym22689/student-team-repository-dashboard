@@ -1,0 +1,66 @@
+.back-button {
+    color: aliceblue;
+    background-color: #150e1fd7;
+    border-radius: 13px;
+    text-align: center;
+    padding: 4px 13px;
+    font-size: 30px;
+    cursor: pointer;
+    position: absolute;
+    top: 100px;
+    left: 40px;
+}
+.repo-desc {
+    text-align: left;
+    padding: 10px;
+    margin: 100px 200px;
+}
+
+.repo-demo {
+    position: absolute;
+    right: 150px;
+    top: 150px;
+    background-color: lightgray;
+    height: 300px;
+    border-radius: 12px;
+}
+@media (max-width: 1500px) {
+    .repo-demo {
+        position: static;
+        margin: 50px 20%;
+    }
+}
+
+.contribution {
+    background-color: lightgray;
+    padding: 10px;
+    height: 300px;
+    margin: 50px 20%;
+    border-radius: 15px;
+}
+
+.commit {
+    background-color: lightgray;
+    padding: 10px;
+    height: 250px;
+    margin: 50px 20%;
+    border-radius: 15px;
+
+}
+
+.git-link {
+    display: flex;
+    background-color: gray;
+    padding: 20px;
+    margin: 100px 30%;
+    border-radius: 15px;
+}
+
+.git-link button {
+    background-color: black;
+    color: white;
+    padding: 10px 14px;
+    margin: 0 10px;
+    border-radius: 18px;
+    margin-left: auto;
+}
