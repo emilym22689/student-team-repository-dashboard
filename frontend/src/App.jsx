@@ -20,8 +20,10 @@ const App = () => {
   const [followers, setFollowers] = useState(null);
   const [publicRepos, setPublicRepos] = useState(null);
 
-  async function getGitAccount(username) {
-    const response = await fetch(`https://api.github.com/users/${username}`);
+  async function getGitAccount(username, refresh = false) {
+    const response = await fetch(
+      `/api/github/users/${encodeURIComponent(username)}${refresh ? "?refresh=true" : ""}`,
+    );
     if (!response.ok) return null;
     const json = await response.json();
 
@@ -29,14 +31,15 @@ const App = () => {
     return json;
   }
 
-  async function loadAccount(username) {
-    const acc = await getGitAccount(username);
+  // pass refresh = true (e.g. from a Refresh button) to bypass the database
+  async function loadAccount(username, refresh = false) {
+    const acc = await getGitAccount(username, refresh);
     if (!acc) return;
-    setGitAvatar(acc.avatar_url);
+    setGitAvatar(acc.avatarUrl);
     setGitName(acc.login);
-    setCreatedAt(acc.created_at);
+    setCreatedAt(acc.createdAt);
     setFollowers(acc.followers);
-    setPublicRepos(acc.public_repos);
+    setPublicRepos(acc.publicRepos);
   }
 
   function handleSubmit(e) {
