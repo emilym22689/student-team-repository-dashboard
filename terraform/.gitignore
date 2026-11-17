@@ -1,0 +1,25 @@
+# Local Terraform working directory and provider plugins
+.terraform/
+
+# State can contain secrets; keep it out of git
+*.tfstate
+*.tfstate.*
+
+# Saved plans and crash logs
+tfplan
+*.tfplan
+crash.log
+crash.*.log
+
+# Variable files often hold secrets
+*.tfvars
+*.tfvars.json
+!example.tfvars
+
+# Local override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Keep .terraform.lock.hcl committed (it pins provider versions)
