@@ -31,6 +31,66 @@ const upsertUser = db.prepare(`
     fetched_at = excluded.fetched_at
 `);
 
+db.exec(`
+  CREATE TABLE IF NOT EXISTS github_repos (
+    username    TEXT NOT NULL,       -- lowercased owner
+    name        TEXT NOT NULL,
+    description TEXT,
+    url         TEXT,
+    language    TEXT,
+    stars       INTEGER,
+    forks       INTEGER,
+    updated_at  TEXT,
+    fetched_at  INTEGER NOT NULL,
+    PRIMARY KEY (username, name)
+  )
+`);
+
+const selectRepos = db.prepare(
+  'SELECT * FROM github_repos WHERE username = ? ORDER BY updated_at DESC',
+);
+const deleteRepos = db.prepare('DELETE FROM github_repos WHERE username = ?');
+const insertRepo = db.prepare(`
+  INSERT INTO github_repos
+    (username, name, description, url, language, stars, forks, updated_at, fetched_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+`);
+
+/** Returns the saved repos for a user, or null if none are saved. */
+export function findRepos(username) {
+  const rows = selectRepos.all(username.toLowerCase());
+  if (rows.length === 0) return null;
+  return rows.map((row) => ({
+    name: row.name,
+    description: row.description,
+    url: row.url,
+    language: row.language,
+    stars: row.stars,
+    forks: row.forks,
+    updatedAt: row.updated_at,
+  }));
+}
+
+/** Replaces a user's saved repos with the given list. */
+export function saveRepos(username, repos) {
+  const key = username.toLowerCase();
+  const now = Date.now();
+  db.exec('BEGIN');
+  try {
+    deleteRepos.run(key);
+    for (const r of repos) {
+      insertRepo.run(
+        key, r.name, r.description, r.url, r.language,
+        r.stars, r.forks, r.updatedAt, now,
+      );
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
 /** Returns the saved user, or null if not in the database. */
 export function findUser(username) {
   const row = selectUser.get(username.toLowerCase());
