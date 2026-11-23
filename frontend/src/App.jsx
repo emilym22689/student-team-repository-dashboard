@@ -19,9 +19,20 @@ const App = () => {
   const [createdAt, setCreatedAt] = useState(null);
   const [followers, setFollowers] = useState(null);
   const [publicRepos, setPublicRepos] = useState(null);
+  const [repos, setRepos] = useState([]);
 
-  async function getGitAccount(username) {
-    const response = await fetch(`https://api.github.com/users/${username}`);
+  async function getGitRepos(username, refresh = false) {
+    const response = await fetch(
+      `/api/github/users/${encodeURIComponent(username)}/repos${refresh ? "?refresh=true" : ""}`,
+    );
+    if (!response.ok) return [];
+    return response.json();
+  }
+
+  async function getGitAccount(username, refresh = false) {
+    const response = await fetch(
+      `/api/github/users/${encodeURIComponent(username)}${refresh ? "?refresh=true" : ""}`,
+    );
     if (!response.ok) return null;
     const json = await response.json();
 
@@ -29,14 +40,19 @@ const App = () => {
     return json;
   }
 
-  async function loadAccount(username) {
-    const acc = await getGitAccount(username);
+  // pass refresh = true (e.g. from a Refresh button) to bypass the database
+  async function loadAccount(username, refresh = false) {
+    const [acc, userRepos] = await Promise.all([
+      getGitAccount(username, refresh),
+      getGitRepos(username, refresh),
+    ]);
     if (!acc) return;
-    setGitAvatar(acc.avatar_url);
+    setRepos(userRepos);
+    setGitAvatar(acc.avatarUrl);
     setGitName(acc.login);
-    setCreatedAt(acc.created_at);
+    setCreatedAt(acc.createdAt);
     setFollowers(acc.followers);
-    setPublicRepos(acc.public_repos);
+    setPublicRepos(acc.publicRepos);
   }
 
   function handleSubmit(e) {
@@ -104,26 +120,14 @@ const App = () => {
           <p>Select projects to show.</p>
         <div className="repo-grid">
             <Row xs={1} sm={2} md={3} lg={4} className="g-3">
-              {/* temporary repo cards */}
-              <Col>
-                <div className="repo-card" onClick={() => setPage("repoPage")}>
-                    <h3>Repo 1</h3>
-                  <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Nulla, error!</p>
-
-                </div>
-              </Col>
-              <Col>
-                <div className="repo-card" onClick={() => setPage("repoPage")}>
-                  <h3>Repo 2</h3>
-                  <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Nihil, laudantium!</p>
-                </div>
-              </Col>
-              <Col>
-                <div className="repo-card" onClick={() => setPage("repoPage")}>
-                  <h3>Repo 3</h3>
-                  <p>Lorem ipsum dolor sit amet, consectetur adipisicing elit. Nam, veniam.</p>
-                </div>
-              </Col>
+              {repos.map((repo) => (
+                <Col key={repo.name}>
+                  <div className="repo-card" onClick={() => setPage("repoPage")}>
+                    <h3>{repo.name}</h3>
+                    <p>{repo.description}</p>
+                  </div>
+                </Col>
+              ))}
             </Row>
           </div>
         </div>
