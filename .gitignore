@@ -1,12 +1,8 @@
 .DS_Store
 node_modules/
-
-*.sqlite
 .env
 *.db
+*.sqlite
 .terraform/
 *.tfstate
 *.tfstate.*
-
-# local sqlite database
-backend/db/*.sqlite*
