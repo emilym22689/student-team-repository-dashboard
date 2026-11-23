@@ -1,0 +1,30 @@
+# saved version of the docker run command
+# docker run --name portfolio-pg -e POSTGRES_PASSWORD=devpass -e POSTGRES_DB=portfolio -p 5432:5432 -v portfolio-pgdata:/var/lib/postgresql/data -d postgres:16
+
+# basically so you dont have to retype the command. once you pull, you can just run one command to start the container locally. on aws, terraform will handle it
+# List of commands 
+# docker compose up -d :	Creates and starts everything described in the file
+# docker compose ps	: Shows what's running
+# docker compose stop / start	: Pause or resume, keeping data
+# docker compose down	: Removes the container, keeping data in the volume
+# docker compose down -v	: Removes the container and the data, for a clean rebuild
+
+services:
+  db:
+    image: postgres:16
+    container_name: portfolio-pg
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-devpass}
+      # reads db_password from .env file, if not found, defaults to devpass
+      POSTGRES_DB: portfolio
+    ports:
+      - "5432:5432"
+    volumes:
+      - portfolio-pgdata:/var/lib/postgresql/data
+      - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./backend/database/seed.sql:/docker-entrypoint-initdb.d/02seed.sql
+      # connects storage outside the container to a folder inside. purpose is because a containers own storage is temporary and will be lost if the container is removed. this way, the data persists even if the container is removed.
+      # pgdata: name volume that docker manages
+      # /var/lib/postgresql/data: folder inside the container where postgres stores data
+volumes:
+  portfolio-pgdata:
