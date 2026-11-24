@@ -59,6 +59,7 @@ locals {
 
 resource "aws_cloudfront_distribution" "frontend" {
   enabled             = true
+  is_ipv6_enabled     = true
   default_root_object = "index.html"
   aliases             = var.domain_aliases
   price_class         = "PriceClass_100"
