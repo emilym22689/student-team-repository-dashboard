@@ -9,6 +9,7 @@ import mockDatabase from './mockDatabase.json'
 
 //temp repopage
 import TempRepoPage from "./TempRepoPage"
+import SearchPage from "./SearchPage"
 
 const App = () => {
   
@@ -20,6 +21,9 @@ const App = () => {
   const [followers, setFollowers] = useState(null);
   const [publicRepos, setPublicRepos] = useState(null);
   const [repos, setRepos] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [page, setPage] = useState("search"); // "search" | "profile" | "repoPage"
 
   async function getGitRepos(username, refresh = false) {
     const response = await fetch(
@@ -46,21 +50,53 @@ const App = () => {
       getGitAccount(username, refresh),
       getGitRepos(username, refresh),
     ]);
-    if (!acc) return;
+    if (!acc) return false;
     setRepos(userRepos);
     setGitAvatar(acc.avatarUrl);
     setGitName(acc.login);
     setCreatedAt(acc.createdAt);
     setFollowers(acc.followers);
     setPublicRepos(acc.publicRepos);
+    return true;
   }
 
-  function handleSubmit(e) {
+  function clearProfile() {
+    setUsername(null);
+    setRepos([]);
+    setGitAvatar(null);
+    setGitName(null);
+    setCreatedAt(null);
+    setFollowers(null);
+    setPublicRepos(null);
+  }
+
+  async function handleSubmit(e) {
     e.preventDefault();
     const trimmed = input.trim();
-    if (!trimmed) return;
+    if (!trimmed || loading) return;
+    clearProfile(); // never show the previous user's data
+    setError("");
+    setLoading(true);
     setUsername(trimmed);
-    loadAccount(trimmed);
+    try {
+      const found = await loadAccount(trimmed);
+      if (found) {
+        setPage("profile");
+      } else {
+        setError(`Could not find GitHub user "${trimmed}".`);
+      }
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function goToSearch() {
+    clearProfile();
+    setInput("");
+    setError("");
+    setPage("search");
   }
 
   /* temp json proof of concept for database */
@@ -70,15 +106,25 @@ const App = () => {
     .then(data => console.log(data));
   }, [])
   
-  const [page, setPage] = useState("home");
   if (page === "repoPage") {
     return (
       <div className="repo-page">
         <TempRepoPage />
-        <button className="back-button" onClick={() => setPage("home")}>
+        <button className="back-button" onClick={() => setPage("profile")}>
           Back
         </button>
       </div>
+    );
+  }
+  if (page === "search") {
+    return (
+      <SearchPage
+        input={input}
+        setInput={setInput}
+        onSubmit={handleSubmit}
+        loading={loading}
+        error={error}
+      />
     );
   }
   return (
@@ -86,23 +132,18 @@ const App = () => {
       <section>
         <Navbar expand="lg" className="nav-bar">
       <Container>
-        <Navbar.Brand href="#home">Github Portfolio</Navbar.Brand>
+        <Navbar.Brand className="brand-link" onClick={goToSearch}>
+          {name}
+        </Navbar.Brand>
           <Nav className="me-auto">
             <Nav.Link href="#home" id="home">Home</Nav.Link>
             <Nav.Link href="#repos">Repos</Nav.Link>
           </Nav>
       </Container>
-        <form className="signin" id ='articleForm' onSubmit={handleSubmit}>
-           <input className="signin-txt" id="textInput" type="text" value={input}
-           onChange={(e) => setInput(e.target.value)}
-            ></input>
-        <button className="signin-btn" type="submit">Sign In</button>
-        </form>
       </Navbar>
 
     {/* when signed in show profile info  */}
-    {name ? (
-      <div className="repo-page">
+    {      <div className="repo-page">
         <div className="profile-container">
           <img className="avatar" src={avatar}></img>
           <div className="profile-info">
@@ -132,12 +173,6 @@ const App = () => {
           </div>
         </div>
       </div>
-      
-    ) : (
-      //text for when not signed in
-      <h1 className="signin-blnk">Sign In to View Github Portfolio</h1> 
-    )
-     
     }
          
       </section>

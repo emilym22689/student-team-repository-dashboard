@@ -89,3 +89,28 @@
 
 }
 
+
+.search-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.search-title {
+  font-weight: bold;
+}
+.search-page .signin {
+  margin-right: 0;
+}
+.search-spinner {
+  margin-top: 8px;
+}
+.search-error {
+  color: #b00020;
+}
+.navbar-brand.brand-link {
+  cursor: pointer;
+}
