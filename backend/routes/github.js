@@ -10,14 +10,32 @@ function githubHeaders() {
   return headers;
 }
 
+// The schema has no columns for these account stats, so they are kept in
+// memory for a few minutes instead of in Postgres.
+const STATS_TTL_MS = 10 * 60 * 1000;
+const statsCache = new Map(); // lowercased username -> { stats, at }
+
 /* GET /api/github/users/:username */
 router.get('/users/:username', async (req, res) => {
   const { username } = req.params;
+  const key = username.toLowerCase();
 
   // 1. check the database first (skipped when the UI asks for a refresh)
   if (req.query.refresh !== 'true') {
-    const cached = findUser(username);
-    if (cached) return res.json(cached);
+    try {
+      const saved = await findUser(username);
+      const hit = statsCache.get(key);
+      if (saved && hit && Date.now() - hit.at < STATS_TTL_MS) {
+        return res.json({
+          login: saved.login,
+          avatarUrl: saved.avatarUrl,
+          ...hit.stats,
+        });
+      }
+    } catch (err) {
+      console.error('database read failed:', err);
+      return res.status(500).json({ error: 'Database error' });
+    }
   }
 
   // 2. not in the database (or refresh requested): call GitHub
@@ -30,19 +48,24 @@ router.get('/users/:username', async (req, res) => {
       return res.status(gh.status).json({ error: `GitHub returned ${gh.status}` });
     }
     const u = await gh.json();
-    const user = {
-      login: u.login,
-      avatarUrl: u.avatar_url,
+    const stats = {
       createdAt: u.created_at,
       followers: u.followers,
       publicRepos: u.public_repos,
     };
 
     // 3. save it for next time
-    saveUser(username, user);
-    res.json(user);
-  } catch {
-    res.status(502).json({ error: 'Failed to reach GitHub' });
+    await saveUser({
+      githubId: u.id,
+      login: u.login,
+      displayName: u.name || u.login,
+      avatarUrl: u.avatar_url,
+    });
+    statsCache.set(key, { stats, at: Date.now() });
+    res.json({ login: u.login, avatarUrl: u.avatar_url, ...stats });
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ error: 'Failed to reach GitHub or the database' });
   }
 });
 
@@ -52,8 +75,13 @@ router.get('/users/:username/repos', async (req, res) => {
 
   // 1. check the database first (skipped when the UI asks for a refresh)
   if (req.query.refresh !== 'true') {
-    const cached = findRepos(username);
-    if (cached) return res.json(cached);
+    try {
+      const cached = await findRepos(username);
+      if (cached) return res.json(cached);
+    } catch (err) {
+      console.error('database read failed:', err);
+      return res.status(500).json({ error: 'Database error' });
+    }
   }
 
   // 2. not in the database (or refresh requested): call GitHub
@@ -69,20 +97,29 @@ router.get('/users/:username/repos', async (req, res) => {
     const repos = list
       .filter((r) => !r.fork)
       .map((r) => ({
+        githubRepoId: r.id,
         name: r.name,
         description: r.description,
         url: r.html_url,
-        language: r.language,
-        stars: r.stargazers_count,
-        forks: r.forks_count,
         updatedAt: r.updated_at,
       }));
 
-    // 3. save it for next time
-    saveRepos(username, repos);
-    res.json(repos);
-  } catch {
-    res.status(502).json({ error: 'Failed to reach GitHub' });
+    // 3. save it for next time (the owner comes with every repo)
+    if (list.length > 0) {
+      const o = list[0].owner;
+      await saveRepos(
+        { githubId: o.id, login: o.login, displayName: o.login, avatarUrl: o.avatar_url },
+        repos,
+      );
+    }
+    res.json(
+      repos.map(({ name, description, url, updatedAt }) => ({
+        name, description, url, updatedAt,
+      })),
+    );
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ error: 'Failed to reach GitHub or the database' });
   }
 });
 

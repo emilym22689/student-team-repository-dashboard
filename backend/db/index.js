@@ -1,118 +1,109 @@
-import { DatabaseSync } from 'node:sqlite';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import pg from 'pg';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const db = new DatabaseSync(path.join(__dirname, 'data.sqlite'));
+// Postgres schema lives in backend/database/schema.sql (users, repos,
+// repo_settings). docker-compose applies it on first start.
+const env = (key, fallback) => (process.env[key] ?? fallback).trim();
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS github_users (
-    username     TEXT PRIMARY KEY,   -- lowercased lookup key
-    login        TEXT NOT NULL,
-    avatar_url   TEXT,
-    created_at   TEXT,
-    followers    INTEGER,
-    public_repos INTEGER,
-    fetched_at   INTEGER NOT NULL    -- ms since epoch of the last GitHub fetch
-  )
-`);
+const pool = new pg.Pool({
+  host: env('DB_HOST', 'localhost'),
+  port: Number(env('DB_PORT', '5432')),
+  user: env('DB_USER', 'postgres'),
+  password: env('DB_PASSWORD', 'devpass'),
+  database: env('DB_NAME', 'portfolio'),
+});
 
-const selectUser = db.prepare('SELECT * FROM github_users WHERE username = ?');
-const upsertUser = db.prepare(`
-  INSERT INTO github_users
-    (username, login, avatar_url, created_at, followers, public_repos, fetched_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?)
-  ON CONFLICT(username) DO UPDATE SET
-    login = excluded.login,
-    avatar_url = excluded.avatar_url,
-    created_at = excluded.created_at,
-    followers = excluded.followers,
-    public_repos = excluded.public_repos,
-    fetched_at = excluded.fetched_at
-`);
-
-db.exec(`
-  CREATE TABLE IF NOT EXISTS github_repos (
-    username    TEXT NOT NULL,       -- lowercased owner
-    name        TEXT NOT NULL,
-    description TEXT,
-    url         TEXT,
-    language    TEXT,
-    stars       INTEGER,
-    forks       INTEGER,
-    updated_at  TEXT,
-    fetched_at  INTEGER NOT NULL,
-    PRIMARY KEY (username, name)
-  )
-`);
-
-const selectRepos = db.prepare(
-  'SELECT * FROM github_repos WHERE username = ? ORDER BY updated_at DESC',
-);
-const deleteRepos = db.prepare('DELETE FROM github_repos WHERE username = ?');
-const insertRepo = db.prepare(`
-  INSERT INTO github_repos
-    (username, name, description, url, language, stars, forks, updated_at, fetched_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-`);
-
-/** Returns the saved repos for a user, or null if none are saved. */
-export function findRepos(username) {
-  const rows = selectRepos.all(username.toLowerCase());
-  if (rows.length === 0) return null;
-  return rows.map((row) => ({
-    name: row.name,
-    description: row.description,
-    url: row.url,
-    language: row.language,
-    stars: row.stars,
-    forks: row.forks,
-    updatedAt: row.updated_at,
-  }));
-}
-
-/** Replaces a user's saved repos with the given list. */
-export function saveRepos(username, repos) {
-  const key = username.toLowerCase();
-  const now = Date.now();
-  db.exec('BEGIN');
-  try {
-    deleteRepos.run(key);
-    for (const r of repos) {
-      insertRepo.run(
-        key, r.name, r.description, r.url, r.language,
-        r.stars, r.forks, r.updatedAt, now,
-      );
-    }
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+/**
+ * Inserts or refreshes a user keyed by github_id. display_name is only set
+ * on first insert so a name edited in the portfolio is never overwritten;
+ * description and contact_email are never touched here.
+ * Returns the users.id.
+ */
+async function upsertUser(db, { githubId, login, displayName, avatarUrl }) {
+  const { rows } = await db.query(
+    `INSERT INTO users (github_id, github_username, display_name, avatar_url)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (github_id) DO UPDATE SET
+       github_username = EXCLUDED.github_username,
+       avatar_url      = EXCLUDED.avatar_url,
+       display_name    = COALESCE(users.display_name, EXCLUDED.display_name)
+     RETURNING id`,
+    [githubId, login, displayName, avatarUrl],
+  );
+  return rows[0].id;
 }
 
 /** Returns the saved user, or null if not in the database. */
-export function findUser(username) {
-  const row = selectUser.get(username.toLowerCase());
-  if (!row) return null;
+export async function findUser(username) {
+  const { rows } = await pool.query(
+    `SELECT github_id, github_username, avatar_url
+       FROM users WHERE lower(github_username) = lower($1)`,
+    [username],
+  );
+  if (rows.length === 0) return null;
   return {
-    login: row.login,
-    avatarUrl: row.avatar_url,
-    createdAt: row.created_at,
-    followers: row.followers,
-    publicRepos: row.public_repos,
+    githubId: Number(rows[0].github_id),
+    login: rows[0].github_username,
+    avatarUrl: rows[0].avatar_url,
   };
 }
 
 /** Inserts or refreshes a user. */
-export function saveUser(username, user) {
-  upsertUser.run(
-    username.toLowerCase(),
-    user.login,
-    user.avatarUrl,
-    user.createdAt,
-    user.followers,
-    user.publicRepos,
-    Date.now(),
+export async function saveUser(user) {
+  await upsertUser(pool, user);
+}
+
+/** Returns the saved repos for a user, or null if none are saved. */
+export async function findRepos(username) {
+  const { rows } = await pool.query(
+    `SELECT r.name, r.description, r.last_updated, u.github_username
+       FROM repos r
+       JOIN users u ON u.id = r.owner_id
+      WHERE lower(u.github_username) = lower($1)
+      ORDER BY r.last_updated DESC`,
+    [username],
   );
+  if (rows.length === 0) return null;
+  return rows.map((row) => ({
+    name: row.name,
+    description: row.description,
+    url: `https://github.com/${row.github_username}/${row.name}`,
+    updatedAt: row.last_updated,
+  }));
+}
+
+/**
+ * Syncs a user's repos with the given list. Repos are upserted by
+ * github_repo_id (never delete-and-reinsert) so repo_settings rows, which
+ * cascade from repos, survive a refresh. Repos no longer in the list are
+ * removed.
+ */
+export async function saveRepos(owner, repos) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const ownerId = await upsertUser(client, owner);
+    for (const r of repos) {
+      await client.query(
+        `INSERT INTO repos (owner_id, github_repo_id, name, description, last_updated)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (github_repo_id) DO UPDATE SET
+           owner_id     = EXCLUDED.owner_id,
+           name         = EXCLUDED.name,
+           description  = EXCLUDED.description,
+           last_updated = EXCLUDED.last_updated`,
+        [ownerId, r.githubRepoId, r.name, r.description, r.updatedAt],
+      );
+    }
+    await client.query(
+      `DELETE FROM repos
+        WHERE owner_id = $1 AND NOT (github_repo_id = ANY($2::bigint[]))`,
+      [ownerId, repos.map((r) => r.githubRepoId)],
+    );
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 }

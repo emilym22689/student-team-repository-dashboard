@@ -19,14 +19,33 @@ env:
   TF_INPUT: "false"
 
 jobs:
+  # terraform/ has no .tf files yet; skip the jobs below until it does
+  detect:
+    name: Detect Terraform config
+    runs-on: ubuntu-latest
+    outputs:
+      has_tf: ${{ steps.find.outputs.has_tf }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: find
+        run: |
+          if compgen -G "terraform/*.tf" > /dev/null; then
+            echo "has_tf=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_tf=false" >> "$GITHUB_OUTPUT"
+          fi
+
   validate:
     name: Validate
-    if: github.event_name == 'pull_request'
+    needs: detect
+    if: >-
+      needs.detect.outputs.has_tf == 'true' &&
+      github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     defaults:
       run:
-        working-directory: infra
+        working-directory: terraform
 
     steps:
       - uses: actions/checkout@v7
@@ -46,8 +65,9 @@ jobs:
 
   plan:
     name: Plan
-    needs: validate
+    needs: [detect, validate]
     if: >-
+      needs.detect.outputs.has_tf == 'true' &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -58,7 +78,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: infra
+        working-directory: terraform
 
     steps:
       - uses: actions/checkout@v7
@@ -81,7 +101,10 @@ jobs:
 
   apply:
     name: Apply
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: detect
+    if: >-
+      needs.detect.outputs.has_tf == 'true' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
 
