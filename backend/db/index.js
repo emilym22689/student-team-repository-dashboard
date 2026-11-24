@@ -10,6 +10,10 @@ const pool = new pg.Pool({
   user: env('DB_USER', 'postgres'),
   password: env('DB_PASSWORD', 'devpass'),
   database: env('DB_NAME', 'portfolio'),
+  // hosted Postgres (RDS, Supabase, ...) usually requires TLS; set DB_SSL=true
+  ssl: env('DB_SSL', 'false') === 'true' ? { rejectUnauthorized: false } : false,
+  // Lambda runs many short-lived instances, so keep pools tiny
+  max: Number(env('DB_POOL_MAX', '5')),
 });
 
 /**
