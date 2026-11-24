@@ -104,7 +104,7 @@ resource "aws_cloudfront_distribution" "frontend" {
     # Managed-CachingDisabled
     cache_policy_id = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
     # Managed-AllViewerExceptHostHeader (forwards query strings, e.g. ?refresh=true)
-    origin_request_policy_id = "b689b0a8-53d0-43f6-a1ae-e6d6b6bd0a73"
+    origin_request_policy_id = "b689b0a8-53d0-40ab-baf2-68738e2966ac"
   }
 
   restrictions {
