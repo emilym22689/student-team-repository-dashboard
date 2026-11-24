@@ -43,8 +43,8 @@ resource "aws_lambda_function" "backend" {
   environment {
     variables = {
       NODE_ENV     = "production"
-      DB_HOST      = var.db_host
-      DB_PORT      = var.db_port
+      DB_HOST      = aws_db_instance.main.address
+      DB_PORT      = tostring(aws_db_instance.main.port)
       DB_USER      = var.db_user
       DB_PASSWORD  = var.db_password
       DB_NAME      = var.db_name

@@ -23,15 +23,11 @@ variable "log_retention_days" {
   default = 14
 }
 
-# --- Database (external Postgres; set via TF_VAR_* in the workflow) ---
+# --- Database (RDS Postgres, see rds.tf; credentials set via TF_VAR_* in the workflow) ---
 
-variable "db_host" {
-  type = string
-}
-
-variable "db_port" {
+variable "db_instance_class" {
   type    = string
-  default = "5432"
+  default = "db.t4g.micro"
 }
 
 variable "db_user" {
@@ -59,4 +55,28 @@ variable "github_token" {
   type        = string
   default     = ""
   sensitive   = true
+}
+
+# --- Frontend hosting (existing S3 bucket + CloudFront distribution) ---
+
+variable "frontend_bucket_name" {
+  description = "Existing S3 bucket holding the built frontend."
+  type        = string
+}
+
+variable "cloudfront_distribution_id" {
+  description = "Existing CloudFront distribution ID to adopt."
+  type        = string
+}
+
+variable "domain_aliases" {
+  description = "Custom domain names on the distribution (must match the existing ones)."
+  type        = list(string)
+  default     = []
+}
+
+variable "acm_certificate_arn" {
+  description = "ACM cert (us-east-1) for domain_aliases; empty uses the default CloudFront cert."
+  type        = string
+  default     = ""
 }
