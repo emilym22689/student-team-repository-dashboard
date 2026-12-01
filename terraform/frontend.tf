@@ -57,6 +57,23 @@ locals {
   api_domain    = replace(replace(aws_lambda_function_url.backend.function_url, "https://", ""), "/", "")
 }
 
+# Serve the app for profile URLs such as /octocat. Paths with a "." are real
+# files, and GitHub usernames cannot contain one.
+resource "aws_cloudfront_function" "spa_rewrite" {
+  name    = "${var.project_name}-spa-rewrite"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code    = <<-EOT
+    function handler(event) {
+      var request = event.request;
+      if (!request.uri.includes('.')) {
+        request.uri = '/index.html';
+      }
+      return request;
+    }
+  EOT
+}
+
 resource "aws_cloudfront_distribution" "frontend" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -92,6 +109,11 @@ resource "aws_cloudfront_distribution" "frontend" {
     compress               = true
     # Managed-CachingOptimized
     cache_policy_id = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa_rewrite.arn
+    }
   }
 
   ordered_cache_behavior {

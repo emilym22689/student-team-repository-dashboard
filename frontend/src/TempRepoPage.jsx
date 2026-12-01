@@ -1,11 +1,10 @@
 import "./App.css";
 import "./temp.css";
-import { useState, useEffect } from "react";
 import Container from "react-bootstrap/Container";
 import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
 
-function TempRepoPage({ input, setInput }) {
+function TempRepoPage() {
   return (
     <>
       <section>
