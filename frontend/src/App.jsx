@@ -5,6 +5,7 @@ import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
 import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
+import Spinner from "react-bootstrap/Spinner";
 import mockDatabase from './mockDatabase.json'
 
 //temp repopage
@@ -28,7 +29,11 @@ const App = () => {
   const [repos, setRepos] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [page, setPage] = useState("search"); // "search" | "profile" | "repoPage"
+  // "search" | "loading" | "profile" | "repoPage"
+  // start on "loading" for /<username>, so the search page never flashes
+  const [page, setPage] = useState(() =>
+    getUsernameFromPath() ? "loading" : "search",
+  );
 
   // identifies the newest search, so slower older ones are ignored
   const latestRequest = useRef(0);
@@ -84,10 +89,11 @@ const App = () => {
     }
   }
 
-  async function searchUser(searchName) {
+  // loadingPage is what to show while waiting for the result
+  async function searchUser(searchName, loadingPage = "search") {
     const requestId = ++latestRequest.current;
     clearProfile(); // never show the previous user's data
-    setPage("search"); // shows the spinner while loading
+    setPage(loadingPage);
     setError("");
     setLoading(true);
     try {
@@ -98,10 +104,12 @@ const App = () => {
         setPage("profile");
       } else {
         setError(`Could not find GitHub user "${searchName}".`);
+        setPage("search");
       }
     } catch {
       if (requestId !== latestRequest.current) return;
       setError("Something went wrong. Please try again.");
+      setPage("search");
     } finally {
       if (requestId === latestRequest.current) setLoading(false);
     }
@@ -127,7 +135,7 @@ const App = () => {
   // opening /<username> directly loads that profile
   const loadFromUrl = useEffectEvent(() => {
     const urlName = getUsernameFromPath();
-    if (urlName) searchUser(urlName);
+    if (urlName) searchUser(urlName, "loading");
   });
 
   useEffect(() => {
@@ -143,7 +151,7 @@ const App = () => {
       goToSearch();
     } else if (urlName.toLowerCase() !== name?.toLowerCase()) {
       // same name means only the #hash changed, so there is nothing to load
-      searchUser(urlName);
+      searchUser(urlName, "loading");
     }
   });
 
@@ -168,6 +176,15 @@ const App = () => {
           Back
         </button>
       </div>
+    );
+  }
+  if (page === "loading") {
+    return (
+      <section className="search-page">
+        <Spinner animation="border" role="status" className="search-spinner">
+          <span className="visually-hidden">Loading...</span>
+        </Spinner>
+      </section>
     );
   }
   if (page === "search") {
