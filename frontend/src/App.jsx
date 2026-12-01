@@ -1,5 +1,5 @@
 import "./App.css";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useEffectEvent, useRef } from "react";
 import Container from "react-bootstrap/Container";
 import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
@@ -11,9 +11,14 @@ import mockDatabase from './mockDatabase.json'
 import TempRepoPage from "./TempRepoPage"
 import SearchPage from "./SearchPage"
 
+function getUsernameFromPath () {
+    const pathname = window.location.pathname;
+    const elements = pathname.split("/");
+    return elements[1];
+  }
+
 const App = () => {
   
-  const [username, setUsername] = useState(null);
   const [avatar, setGitAvatar] = useState(null);
   const [name, setGitName] = useState(null);
   const [input, setInput] = useState("");
@@ -24,6 +29,9 @@ const App = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [page, setPage] = useState("search"); // "search" | "profile" | "repoPage"
+
+  // identifies the newest search, so slower older ones are ignored
+  const latestRequest = useRef(0);
 
   async function getGitRepos(username, refresh = false) {
     const response = await fetch(
@@ -45,12 +53,12 @@ const App = () => {
   }
 
   // pass refresh = true (e.g. from a Refresh button) to bypass the database
-  async function loadAccount(username, refresh = false) {
+  async function loadAccount(username, requestId, refresh = false) {
     const [acc, userRepos] = await Promise.all([
       getGitAccount(username, refresh),
       getGitRepos(username, refresh),
     ]);
-    if (!acc) return false;
+    if (!acc || requestId !== latestRequest.current) return false;
     setRepos(userRepos);
     setGitAvatar(acc.avatarUrl);
     setGitName(acc.login);
@@ -61,7 +69,6 @@ const App = () => {
   }
 
   function clearProfile() {
-    setUsername(null);
     setRepos([]);
     setGitAvatar(null);
     setGitName(null);
@@ -70,34 +77,81 @@ const App = () => {
     setPublicRepos(null);
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    const trimmed = input.trim();
-    if (!trimmed || loading) return;
-    clearProfile(); // never show the previous user's data
-    setError("");
-    setLoading(true);
-    setUsername(trimmed);
-    try {
-      const found = await loadAccount(trimmed);
-      if (found) {
-        setPage("profile");
-      } else {
-        setError(`Could not find GitHub user "${trimmed}".`);
-      }
-    } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
+  // change the address bar without reloading the page
+  function updateUrl(path) {
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, "", path);
     }
   }
 
+  async function searchUser(searchName) {
+    const requestId = ++latestRequest.current;
+    clearProfile(); // never show the previous user's data
+    setPage("search"); // shows the spinner while loading
+    setError("");
+    setLoading(true);
+    try {
+      const found = await loadAccount(searchName, requestId);
+      if (requestId !== latestRequest.current) return;
+      if (found) {
+        updateUrl(`/${encodeURIComponent(searchName)}`);
+        setPage("profile");
+      } else {
+        setError(`Could not find GitHub user "${searchName}".`);
+      }
+    } catch {
+      if (requestId !== latestRequest.current) return;
+      setError("Something went wrong. Please try again.");
+    } finally {
+      if (requestId === latestRequest.current) setLoading(false);
+    }
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const trimmed = input.trim();
+    if (!trimmed || loading) return;
+    searchUser(trimmed);
+  }
+
   function goToSearch() {
+    latestRequest.current++; // cancel any search still loading
+    setLoading(false);
     clearProfile();
     setInput("");
     setError("");
     setPage("search");
+    updateUrl("/");
   }
+
+  // opening /<username> directly loads that profile
+  const loadFromUrl = useEffectEvent(() => {
+    const urlName = getUsernameFromPath();
+    if (urlName) searchUser(urlName);
+  });
+
+  useEffect(() => {
+    // intentional: loads the profile once on startup
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadFromUrl();
+  }, []);
+
+  // Back and Forward buttons: show whatever the URL now says
+  const handlePopState = useEffectEvent(() => {
+    const urlName = getUsernameFromPath();
+    if (!urlName) {
+      goToSearch();
+    } else if (urlName.toLowerCase() !== name?.toLowerCase()) {
+      // same name means only the #hash changed, so there is nothing to load
+      searchUser(urlName);
+    }
+  });
+
+  useEffect(() => {
+    const listener = () => handlePopState();
+    window.addEventListener("popstate", listener);
+    return () => window.removeEventListener("popstate", listener);
+  }, []);
 
   /* temp json proof of concept for database */
   useEffect(() => {
