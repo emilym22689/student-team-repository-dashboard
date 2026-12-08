@@ -30,6 +30,7 @@ const App = () => {
   const [selectedRepo, setSelectedRepo] = useState(null);
   const [isRepoEditing, setIsRepoEditing] = useState(false);
   const [editStatus, setEditStatus] = useState({ canSave: false, saving: false });
+  const latestRequest = useRef(0);
   const editActionsRef = useRef(null);
 
   const isOwner = page !== "search"; // Temporary until authentication is added.
