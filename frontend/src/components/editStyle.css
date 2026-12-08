@@ -1,0 +1,12 @@
+
+.repo-desc {
+    justify-content: center;
+}
+.repo-desc h2 {
+    font-size: 40px;
+}
+.repo-desc p {
+    font-size: 25px;
+    padding-bottom: 30px;
+}   
+

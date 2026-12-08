@@ -31,6 +31,7 @@ CREATE TABLE repo_settings (
     display_order INT, 
     role TEXT,
     tags TEXT[],
-    description TEXT
+    description TEXT,
+    status TEXT
     --potential things to add: repo link, repo image, repo video, repo demo link, status, repo language, repo commits, etc
 )

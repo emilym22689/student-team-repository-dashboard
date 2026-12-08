@@ -3,13 +3,6 @@
     padding: 0;
     box-sizing: border-box;
 }
-.nav-bar {
-  background-color: #7A718E;
-}
-.navbar-brand {
-  font-weight: bold;
-  font-size: 30px;
-}
 
 
 .signin-blnk{
@@ -33,42 +26,107 @@
   padding: 8px 15px;
   white-space: nowrap;
 }
+.nav-bar {
+  background-color: #7A718E;
+  flex-shrink: 0;
+}
+.nav-container {
+  padding-inline: 20px;
+}
+.navbar-brand {
+  font-weight: bold;
+  font-size: 40px;
+}
 
+.home {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  overflow: hidden;
+}
+
+main {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.profile-head{
+  display: flex;
+
+}
 .profile-container {
   background: #CAC6D2;
-  width: 100%;
-  height: 70vh;
   padding: 5%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 50px;
 }
-.profile-info {
-  text-align: left;
-}
+
 .avatar {
   border-radius: 50%;
-  width: 200px;
+  width: 250px;
   height: auto;
-  margin-left: 20px;
   object-fit: cover;
   flex-shrink: 0;
-  align-self: flex-start;
+}
+
+.profile-info {
+  text-align: left;
+  align-content: center;
+  margin-left: 30px;
 }
 
 .name {
   color:black;
+  font-size: 30px;
 }
+.profile-description{
+  margin-top:50px;
+  text-align: left;
+}
+
 .edit-btn {
-  background-color: #0066FF;
-  border-radius: 10px;
-  padding: 5px 30px;
-  margin-top: 30px;
+  background-color: transparent;
+  font-size: 40px;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+
+.nav-edit-btn:hover {
+  color: #e4e3e8;
+}
+
+.nav-edit-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .repo-container {
-  padding: 5%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
 
+.repo-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .repo-grid {
@@ -83,15 +141,20 @@
   background-color: #E4E3E8;
   border-radius: 20px;
   width: 100%;
-  height: 200px;
+  height: 400px;
   min-width: 0;
   padding: 15px;
-
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 
 .search-page {
-  min-height: 100vh;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
