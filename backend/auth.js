@@ -1,6 +1,5 @@
-import crypto from "node:crypto";
+import crypto from "node:crypto"; // Crytographic purposes as we handle user tokens and also my Oauth app secret
 import express from "express";
-
 
 const { GH_CLIENT_ID, GH_CLIENT_SECRET, SESSION_SECRET, FRONTEND_URL } = process.env;
 const isProd = process.env.NODE_ENV === "production";

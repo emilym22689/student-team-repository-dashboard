@@ -9,8 +9,11 @@ import cors from 'cors';
 import indexRouter from './routes/index.js';
 import usersRouter from './routes/users.js';
 import githubRouter from './routes/github.js';
+import { router as authRouter, authenticate } from './auth.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
 
 // view engine setup
@@ -23,6 +26,9 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(cors());
+
+app.use(authenticate); 
+app.use('/api/auth', authRouter);
 
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
