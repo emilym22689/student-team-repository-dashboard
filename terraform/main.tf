@@ -50,10 +50,10 @@ resource "aws_lambda_function" "backend" {
       DB_NAME      = var.db_name
       DB_SSL       = var.db_ssl
       GITHUB_TOKEN = var.github_token
-      GH_CLIENT_ID     = Ov23ligF4xFyc6ZssqgK
-      GH_CLIENT_SECRET = 5fe7051365b38ab5013bf083a404a526ce304930
-      SESSION_SECRET   = e7b5884404d654f881a5d4b856eb90ef09871bbecba184fed35167b63e85c2de
-      FRONTEND_URL     = https://d2qe55m16igkqi.cloudfront.net
+      GH_CLIENT_ID     = var.github_client_id
+      GH_CLIENT_SECRET = var.github_client_secret
+      SESSION_SECRET   = var.session_secret
+      FRONTEND_URL     = var.frontend_url
     }
   }
 
