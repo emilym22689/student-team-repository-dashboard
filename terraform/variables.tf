@@ -85,6 +85,7 @@ variable "acm_certificate_arn" {
 
 variable "github_client_id" { type = string }
 variable "frontend_url"     { type = string }
+
 variable "github_client_secret" {
   type      = string
   sensitive = true
