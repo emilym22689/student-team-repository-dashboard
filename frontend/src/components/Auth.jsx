@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "https://d2qe55m16igkqi.cloudfront.net/api/auth/github/callback";
+const API_URL = import.meta.env.VITE_API_URL ?? "https://d2qe55m16igkqi.cloudfront.net"; 
+                                    //change to "http://localhost:3000" for local testing
+                                    //change to "https://d2qe55m16igkqi.cloudfront.net" for production deployment
 
 const AuthContext = createContext({ user: null, loading: true });
 
