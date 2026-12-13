@@ -1,6 +1,7 @@
 import Container from "react-bootstrap/Container";
 import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
+import LoginButton from "./LoginButton.jsx";
 
 function NavigationBar({
   name,
@@ -61,6 +62,9 @@ function NavigationBar({
             </button>
           )
         )}
+        <div className="d-flex justify-content-end p-2">
+          <LoginButton/>
+        </div>
       </Container>
     </Navbar>
   );
