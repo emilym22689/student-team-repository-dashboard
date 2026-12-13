@@ -42,14 +42,14 @@ resource "aws_lambda_function" "backend" {
 
   environment {
     variables = {
-      NODE_ENV     = "production"
-      DB_HOST      = aws_db_instance.main.address
-      DB_PORT      = tostring(aws_db_instance.main.port)
-      DB_USER      = var.db_user
-      DB_PASSWORD  = var.db_password
-      DB_NAME      = var.db_name
-      DB_SSL       = var.db_ssl
-      GITHUB_TOKEN = var.github_token
+      NODE_ENV         = "production"
+      DB_HOST          = aws_db_instance.main.address
+      DB_PORT          = tostring(aws_db_instance.main.port)
+      DB_USER          = var.db_user
+      DB_PASSWORD      = var.db_password
+      DB_NAME          = var.db_name
+      DB_SSL           = var.db_ssl
+      GITHUB_TOKEN     = var.github_token
       GH_CLIENT_ID     = var.github_client_id
       GH_CLIENT_SECRET = var.github_client_secret
       SESSION_SECRET   = var.session_secret

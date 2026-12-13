@@ -26,8 +26,10 @@ function readCookie(req, name) {
   return hit ? hit.slice(name.length + 1) : null;
 }
 
-const callbackUrl = (req) =>
-  `${isProd ? "https" : req.protocol}://${req.get("host")}/api/auth/github/callback`;
+const callbackUrl = (req) => {
+   const origin = isProd ? FRONTEND_URL : `${req.protocol}://${req.get("host")}`;
+   return `${origin}/api/auth/github/callback`;
+};
 
 router.get("/github/login", (req, res) => {
   const state = crypto.randomBytes(16).toString("hex");
