@@ -59,7 +59,7 @@ export default function ReposGrid({repos, isOwner, onToggleVisibility, onOpenRep
              <h3 style={isOwner ? { paddingLeft: 28 } : undefined}>
                 <button
                   type="button"
-                  className="btn btn-link p-0 text-reset text-decoration-none stretched-link"
+                  className="btn btn-link text-reset text-decoration-none stretched-link px-4"
                   style={{ font: "inherit", textAlign: "left" }}
                 >
                   {repo.name}

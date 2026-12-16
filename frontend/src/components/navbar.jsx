@@ -22,7 +22,7 @@ function EditControls({isEditing, onEdit, onSave, onCancel, canSave, saving}) {
     <div className="d-flex gap-2">
       <button
         type="button"
-        className="btn btn-primary btn-sm"
+        className="btn btn-primary btn-sm save-btn"
         onClick={onSave}
         disabled={!canSave || saving}
       >
@@ -30,7 +30,7 @@ function EditControls({isEditing, onEdit, onSave, onCancel, canSave, saving}) {
       </button>
       <button
         type="button"
-        className="btn btn-outline-secondary btn-sm"
+        className="btn btn-outline-secondary btn-sm cancel-btn"
         onClick={onCancel}
         disabled={saving}
       >

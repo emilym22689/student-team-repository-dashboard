@@ -32,12 +32,10 @@ function RepoPage({
       </div>
 
       <div className="repo-content">
-        <div className="repo-demo">
-          <h2>Demo</h2>
-        </div>
+        
         <div className="repo-info">
-          <div className="contribution">
-            
+          <div className="repo-readme">
+            <h2>README</h2>
           </div>
           <div className="commit">
             <h2>Commits [Recent Activity]</h2>
