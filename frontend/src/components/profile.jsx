@@ -1,4 +1,4 @@
-function Profile({ profile, description, contact }) {
+function Profile({ profile, description, contact, tags = [] }) {
   return (
     <div className="profile-container" id="home">
       <div className="profile-head">
@@ -15,9 +15,18 @@ function Profile({ profile, description, contact }) {
       </div>
       
       <div className="profile-description">
-        <p>Description: {description}</p>
-        <p>Contact: {contact}</p>
+        <p>Description: {description || "User has not set a description."}</p>
+        <p>Contact: {contact || "User has not set up their contact information"}</p>
       </div>
+      {tags.length > 0 && (
+        <ul className="profile-tags list-inline">
+          {tags.map((tag) => (
+            <li key={tag} className="list-inline-item badge">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

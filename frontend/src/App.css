@@ -4,7 +4,7 @@
     box-sizing: border-box;
 }
 
-
+/* nav */
 .signin-blnk{
   color: black;
 }
@@ -36,53 +36,6 @@
 .navbar-brand {
   font-weight: bold;
   font-size: 40px;
-}
-
-.home {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  overflow: hidden;
-}
-
-main {
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.profile-head{
-  display: flex;
-
-}
-.profile-container {
-  background: #CAC6D2;
-  padding: 5%;
-}
-
-.avatar {
-  border-radius: 50%;
-  width: 250px;
-  height: auto;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.profile-info {
-  text-align: left;
-  align-content: center;
-  margin-left: 30px;
-}
-
-.name {
-  color:black;
-  font-size: 30px;
-}
-.profile-description{
-  margin-top:50px;
-  text-align: left;
 }
 
 .edit-btn {
@@ -117,10 +70,136 @@ main {
   gap: 8px;
 }
 
+.my-portfolio-btn {
+  background-color: transparent;
+  border-radius: 12px;
+  padding: 5px 6px;
+}
+
+/* profile page */
+main {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.home {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  overflow: hidden;
+}
+
+.profile-side {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.profile-container {
+  height: 100%;
+  min-height: 0;
+  background: #CAC6D2;
+  padding: 5%;
+  overflow: hidden;
+}
+
+.profile-edit-form {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.profile-edit-header {
+  flex: 0 0 auto;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.profile-edit-avatar {
+  width: clamp(96px, 32%, 140px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.profile-edit-title {
+  flex: 0 0 auto;
+  font-size: 32px;
+  margin: 8px 0 12px;
+}
+
+.profile-edit-fields {
+  flex: 1;
+  min-height: 0;
+}
+
+.profile-edit-fields .mb-3 {
+  margin-bottom: 8px !important;
+}
+
+.profile-edit-fields .form-label {
+  margin-bottom: 4px;
+}
+
+.profile-edit-fields textarea {
+  resize: vertical;
+}
+
+.profile-head{
+  display: flex;
+}
+
+.avatar {
+  border-radius: 50%;
+  width: min(250px, 42%);
+  height: auto;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.profile-info {
+  text-align: left;
+  align-content: center;
+  margin-left: 30px;
+}
+
+.name {
+  color:black;
+  font-size: 30px;
+}
+.profile-description{
+  margin-top:50px;
+  text-align: left;
+}
+
+.profile-tags {
+  margin-top: 20px;
+}
+.profile-tags li {
+  color: black;
+  font-size: 20px;
+  background-color: lightslategrey;
+  padding: 8px 15px;
+  border-radius: 18px;
+  border: 1px solid black
+}
+
 .repo-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: none;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  padding: 24px;
 }
 
 .repo-page {
@@ -134,14 +213,15 @@ main {
   align-content: start;
   gap: 30px;
   margin: 50px;
-
 }
 
 .repo-card {
+  display: block;
   background-color: #E4E3E8;
   border-radius: 20px;
   width: 100%;
-  height: 400px;
+  height: auto;
+  aspect-ratio: 4/3;
   min-width: 0;
   padding: 15px;
   border: 0;
@@ -151,7 +231,154 @@ main {
   cursor: pointer;
 }
 
+.repo-visibility {
+  width: 40px;
+}
 
+
+/* repo page */
+.back-btn {
+    background-color: transparent;
+    border:none;
+    position: absolute;
+    top: 120px;
+    left: 20px;
+}
+
+.repo-page > section {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+}
+
+.repo-head {
+    background: lightgray;
+}
+
+.repo-desc {
+    text-align: left;
+    padding: 10px;
+    margin: 50px 20px;
+}
+
+.repo-content {
+    justify-content: center;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.repo-demo {
+    background-color: lightgray;
+    width: 800px;
+    height: 300px;
+    border-radius: 12px;
+    justify-self: center;
+    margin-top: 30px;
+}
+
+@media (max-width: 1500px) {
+    .repo-demo {
+        position: static;
+        margin: 50px 20%;
+    }
+}
+
+.contribution {
+    background-color: lightgray;
+    padding: 10px;
+    height: 300px;
+    margin: 50px 20%;
+    border-radius: 15px;
+}
+
+.commit {
+    background-color: lightgray;
+    padding: 10px;
+    height: 250px;
+    margin: 50px 20%;
+    border-radius: 15px;
+
+}
+
+.git-link {
+    display: flex;
+    background-color: gray;
+    padding: 20px;
+    margin: 100px 30%;
+    border-radius: 15px;
+}
+
+.git-link a {
+    background-color: black;
+    color: white;
+    padding: 10px 14px;
+    margin: 0 10px;
+    border-radius: 18px;
+    margin-left: auto;
+    text-decoration: none;
+}
+
+@media (max-width: 768px) {
+  .home {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+
+  .profile-head {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .profile-edit-header {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .avatar {
+    width: 140px;
+  }
+
+  .profile-edit-avatar {
+    width: 90px;
+  }
+
+  .profile-info {
+    margin-left: 0;
+    text-align: left;
+  }
+
+  .profile-description {
+    margin-top: 24px;
+  }
+
+  .profile-edit-title {
+    font-size: 26px;
+    margin: 4px 0 8px;
+  }
+
+  .profile-edit-fields .mb-3 {
+    margin-bottom: 4px !important;
+  }
+
+  .profile-edit-fields .form-label {
+    font-size: 0.9rem;
+    margin-bottom: 2px;
+  }
+
+  .profile-edit-fields .form-control {
+    padding: 4px 8px;
+  }
+
+  .profile-edit-fields .form-text {
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+
+  .repo-container {
+    padding: 16px;
+  }
+}
+
+/* search page */
 .search-page {
   flex: 1;
   min-height: 0;
@@ -177,3 +404,17 @@ main {
 .navbar-brand.brand-link {
   cursor: pointer;
 }
+
+
+/* edit forms */
+.edit-desc {
+    justify-content: center;
+}
+.edit-desc h2 {
+    font-size: 40px;
+}
+.edit-desc p {
+    font-size: 25px;
+    padding-bottom: 30px;
+}   
+

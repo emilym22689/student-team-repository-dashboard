@@ -1,52 +1,30 @@
 import "./App.css";
 import { useState, useEffect, useRef } from "react";
-import mockDatabase from "./mockDatabase.json";
 
-import Profile from "./components/profile";
-import Repos from "./components/Repos";
-import RepoPage from "./components/RepoPage";
 import NavigationBar from "./components/navbar";
+import EditProfile from "./components/EditProfile";
+import ReposGrid from "./components/ReposGrid";
+import RepoPage from "./components/RepoPage";
 import SearchPage from "./SearchPage";
+import { useAuth, useCanEdit } from "./components/Auth"
 
-function getUsernameFromPath () {
-    const pathname = window.location.pathname;
-    const elements = pathname.split("/");
-    return elements[1];
-  }
+//temp test
+//hides repos for accounts that havent been created before
+const HIDE_NEW_ACCOUNT_REPOS = import.meta.env.VITE_HIDE_NEW_ACCOUNT_REPOS !== "false";
 
-const App = () => {
-  
-  const [avatar, setGitAvatar] = useState(null);
-  const [name, setGitName] = useState(null);
-  const [input, setInput] = useState("");
-  const [createdAt, setCreatedAt] = useState(null);
-  const [followers, setFollowers] = useState(null);
-  const [publicRepos, setPublicRepos] = useState(null);
-  const [repos, setRepos] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+const callBackend = (username, suffix = "") =>
+  fetch(`/api/github/users/${encodeURIComponent(username)}${suffix}`);
 
-  const [page, setPage] = useState("search"); 
-  const [selectedRepo, setSelectedRepo] = useState(null);
-  const [isRepoEditing, setIsRepoEditing] = useState(false);
-  const [editStatus, setEditStatus] = useState({ canSave: false, saving: false });
-  const latestRequest = useRef(0);
-  const editActionsRef = useRef(null);
-
-  const isOwner = page !== "search"; // Temporary until authentication is added.
-
-  async function getGitRepos(username, refresh = false) {
-    const response = await fetch(
-      `/api/github/users/${encodeURIComponent(username)}/repos${refresh ? "?refresh=true" : ""}`,
-    );
-    if (!response.ok) return [];
-    return response.json();
-  }
-
-  async function getGitAccount(username, refresh = false) {
+async function getGitAccount(username, refresh = false) {
     const response = await fetch(
       `/api/github/users/${encodeURIComponent(username)}${refresh ? "?refresh=true" : ""}`,
     );
+    if(response.status === 404) return null;
+    if([502, 503, 504].includes(response.status)) {
+      throw new Error(
+        "The backend can't be reach."
+      )
+    }
     if (!response.ok) return null;
     const json = await response.json();
 
@@ -54,30 +32,19 @@ const App = () => {
     return json;
   }
 
-  // pass refresh = true (e.g. from a Refresh button) to bypass the database
-  async function loadAccount(username, requestId, refresh = false) {
-    const [acc, userRepos] = await Promise.all([
-      getGitAccount(username, refresh),
-      getGitRepos(username, refresh),
-    ]);
-    if (!acc || requestId !== latestRequest.current) return false;
-    setRepos(userRepos);
-    setGitAvatar(acc.avatarUrl);
-    setGitName(acc.login);
-    setCreatedAt(acc.createdAt);
-    setFollowers(acc.followers);
-    setPublicRepos(acc.publicRepos);
-    return true;
+  async function getGitRepos(username) {
+    const response = await callBackend(username, "/repos");
+  if (!response.ok) {
+    console.warn(`Repos request failed with status ${response.status}`);
+    return [];
   }
+  return response.json();
+}
 
-  function clearProfile() {
-    setRepos([]);
-    setGitAvatar(null);
-    setGitName(null);
-    setCreatedAt(null);
-    setFollowers(null);
-    setPublicRepos(null);
-  }
+  const repoKey = (repo) =>
+  repo.id ?? repo.githubRepoId ?? repo.github_repo_id ?? repo.repoId ?? repo.name;
+
+  const getUsernameFromPath = () => window.location.pathname.split("/")[1];
 
   // change the address bar without reloading the page
   function updateUrl(path) {
@@ -85,6 +52,97 @@ const App = () => {
       window.history.pushState(null, "", path);
     }
   }
+
+const App = () => {
+  //profile data
+  const [profile, setProfile] = useState(null);
+  const [repos,setRepos] = useState([]);
+
+  //edits
+  const [repoEdits, setRepoEdits] = useState({});
+  const [profileEdits, setProfileEdits] = useState({});
+
+  //screen state
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [page, setPage] = useState("search");
+  const [selectedRepoId, setSelectedRepoId] = useState(null);
+
+  //edit mode
+  const [isEditing, setIsEditing] = useState(false);
+  const [editStatus, setEditStatus] = useState({canSave: false, saving: false});
+  const editActionsRef = useRef(null);
+
+  const latestRequest = useRef(0);
+  const startedFromUrl = useRef(false)
+
+  const [cameFromSignIn] = useState(() =>
+    new URLSearchParams(window.location.hash.slice(1)).has("token"),
+  );
+  const signInHandled = useRef(false);
+
+  //who is signed in
+  const {user, login, logout} = useAuth();
+  const name = profile?.name ?? null;
+  const canEdit = useCanEdit(name);
+
+  //temp test
+  const isOwner = canEdit;
+
+  //what screen shows
+  const accountIsNew = !repos.some((repo) => repo.visibility);
+  const defaultVisible = !HIDE_NEW_ACCOUNT_REPOS && accountIsNew;
+  const allRepos = repos.map((repo) => ({
+    ...repo,
+    visibility: Boolean(repo.visibility) || defaultVisible,
+    ...repoEdits[repo.id],
+  }));
+
+  const selectedRepo = allRepos.find((repo) => repo.id === selectedRepoId) ?? null;
+  const extras = {
+    description: "",
+    contact: "",
+    tags: [],
+    avatarUrl: "",
+    ...profileEdits[name],
+  };
+  //unsaved changes
+  const hasUnsavedChanges = isEditing && isOwner && editStatus.canSave;
+
+  function confirmLeave() {
+    return !hasUnsavedChanges || window.confirm("You have unsaved changes. Leave and discard them?");
+  }
+
+  // go to a page and always end edit mode
+  function goTo(nextPage) {
+    setIsEditing(false);
+    setPage(nextPage);
+  }
+
+  // pass refresh = true (rom a Refresh button) to bypass the database
+  async function loadAccount(username, requestId, refresh = false) {
+    const [acc, userRepos] = await Promise.all([
+      getGitAccount(username, refresh),
+      getGitRepos(username, refresh),
+    ]);
+    if (!acc || requestId !== latestRequest.current) return false;
+    setRepos(userRepos.map((repo) => ({ ...repo, id: repoKey(repo)})));
+    setProfile({
+      avatar: acc.avatarUrl,
+      name: acc.login,
+      createdAt: acc.createdAt,
+      followers: acc.followers,
+      publicRepos: acc.publicRepos,
+    });
+    return true;
+  }
+
+  function clearProfile() {
+    setProfile(null);
+    setRepos([]);
+  }
+
 
   // loadingPage is what to show while waiting for the result
   async function searchUser(searchName, loadingPage = "search") {
@@ -101,10 +159,10 @@ const App = () => {
         setPage("profile");
       } else {
         setError(`Could not find GitHub user "${searchName}".`);
-        setPage("search");
       }
-    } catch {
+    } catch (err) {
       if (requestId !== latestRequest.current) return;
+      console.error(err); 
       setError("Something went wrong. Please try again.");
       setPage("search");
     } finally {
@@ -125,49 +183,103 @@ const App = () => {
     clearProfile();
     setInput("");
     setError("");
-    setIsRepoEditing(false);
-    setPage("search");
+    goTo("search");
     updateUrl("/");
   }
 
-  function handleRepoSave(repoId, updates) {
-    setRepos((currentRepos) =>
-      currentRepos.map((repo) =>
-        repo.id === repoId ? { ...repo, ...updates } : repo,
-      ),
-    );
-    setSelectedRepo((currentRepo) =>
-      currentRepo?.id === repoId ? { ...currentRepo, ...updates } : currentRepo,
-    );
+  //sign in and out
+  function handleSignIn() {
+    sessionStorage.setItem("signInReturn", window.location.pathname);
+    login();
   }
 
-  /* temp json proof of concept for database */
+  function handleSignOut() {
+    if(
+      hasUnsavedChanges && !window.confirm("You have unsaved changes. Singing out will discard them. Sign out anyways?")
+    ) {
+      return;
+    }
+    setIsRepoEditing(false)
+    logout();
+  }
+
+  //portfolio shortcut when logged in
+  function openMyPortfolio() {
+    if (user && confirmLeave()) searchUser(user.login);
+  }
+
+  function handleCancelEdit() {
+    if (editActionsRef.current) editActionsRef.current.cancel();
+    else setIsEditing(false);
+  }
+
+  function handleRepoSave(repoId, updates) {
+    //remembers the edit for the rest of the session
+    setRepoEdits((current) => ({ ...current, [repoId]: { ...current[repoId], ...updates } }));
+  }
+
+  function handleProfileSave(updates){
+    setProfileEdits((current) => ({ ...current, [name]: { ...current[name], ...updates} }));
+
+  }
+
+  //if viewer stops being owner, end edit
   useEffect(() => {
-    fetch('/mockDatabase.json')
-    .then(response => response.json())
-    .then(data => console.log(data));
-  }, [])
+    if(!isOwner) setIsEditing(false);
+  }, [isOwner]);
+
+  useEffect(() => {
+      if (page === "repoPage" && (!selectedRepo || (!isOwner && !selectedRepo.visibility))) {
+        goTo("profile");
+      }
+    }, [page, isOwner, selectedRepo]);
+
+    useEffect(() => {
+    const fromUrl = getUsernameFromPath();
+    if (fromUrl) {
+      startedFromUrl.current = true;
+      searchUser(decodeURIComponent(fromUrl));
+    }
+  }, []);
+
+  //after signing in, go back to profile you were viewing, or to your own profile if you signed in from search page
+   useEffect(() => {
+    if (!user || !cameFromSignIn || signInHandled.current) return;
+    signInHandled.current = true;
+    if (startedFromUrl.current) return;
+    const returnTo = sessionStorage.getItem("signInReturn");
+    sessionStorage.removeItem("signInReturn");
+    const viewedBefore = returnTo && returnTo !== "/" ? decodeURIComponent(returnTo.slice(1)) : null;
+    searchUser(viewedBefore ?? user.login);
+  }, [user]);
   
   return (
     <main>
+      {/* {!HIDE_NEW_ACCOUNT_REPOS && (
+        <div style={{ background: "#fff3cd", padding: "4px 12px", fontSize: "0.85rem" }}>
+          DEV: new accounts show all their repos (VITE_HIDE_NEW_ACCOUNT_REPOS=false).
+        </div>
+      )} */}
+
       <NavigationBar
         name={name}
-        onBrandClick={goToSearch}
-        onHomeClick={() => {
-          setIsRepoEditing(false);
-          setPage("profile");
-        }}
-        isOwner={isOwner}
+        user={user}
+        onSignIn={handleSignIn}
+        onSignOut={handleSignOut}
+        onMyPortfolio={openMyPortfolio}
+        onBrandClick={() => confirmLeave() && goToSearch()}
+        onHomeClick={() => confirmLeave() && goTo("search")}
         showHomeLink={page !== "search"}
-        showEditButton={page === "repoPage"}
-        onEditClick={() => setIsRepoEditing(true)}
-        isEditing={isRepoEditing}
+        canEditHere={isOwner && page !== "search"}
+        isEditing={isEditing && isOwner}
+        onEditClick={() => isOwner && setIsEditing(true)}
         onSaveEdit={() => editActionsRef.current?.save()}
-        onCancelEdit={() => editActionsRef.current?.cancel()}
+        onCancelEdit={handleCancelEdit}
         canSaveEdit={editStatus.canSave}
         isSavingEdit={editStatus.saving}
       />
-      {page === "search" ? (
+
+      {page === "search" && (
         <SearchPage
           input={input}
           setInput={setInput}
@@ -175,36 +287,43 @@ const App = () => {
           loading={loading}
           error={error}
         />
-      ) : page === "repoPage" ? (
-        <div className="repo-page">
-          <RepoPage
-            repo={selectedRepo}
-            onBack={() => {
-              setIsRepoEditing(false);
-              setPage("profile");
-            }}
+      )}
+
+      {page === "profile" && profile && (
+        <div className="home">
+          <EditProfile
+            profile={profile}
+            extras={extras}
             isOwner={isOwner}
-            onSave={handleRepoSave}
-            isEditing={isRepoEditing}
-            setIsEditing={setIsRepoEditing}
+            isEditing={isEditing}
+            setIsEditing={setIsEditing}
+            onSave={handleProfileSave}
             editActionsRef={editActionsRef}
             onEditStatusChange={setEditStatus}
           />
-        </div>
-      ) : (
-        <div className="home">
-          <Profile
-            profile={{ avatar, name, createdAt, followers, publicRepos }}
-            description={mockDatabase.userDescription}
-            contact={mockDatabase.userContact}
-          />
-          <Repos
-            repos={repos}
-            onSelectRepo={(repo) => {
-              setSelectedRepo(repo);
-              setIsRepoEditing(false);
-              setPage("repoPage");
+          <ReposGrid
+            key={name}
+            repos={allRepos}
+            isOwner={isOwner}
+            onToggleVisibility={(repoId, visibility) => handleRepoSave(repoId, { visibility })}
+            onOpenRepo={(repoId) => {
+              setSelectedRepoId(repoId);
+              goTo("repoPage");
             }}
+          />
+        </div>
+      )}
+     {page === "repoPage" && selectedRepo && (
+        <div className="repo-page">
+          <RepoPage
+            repo={selectedRepo}
+            onBack={() => confirmLeave() && goTo("profile")}
+            isOwner={isOwner}
+            onSave={handleRepoSave}
+            isEditing={isEditing && isOwner}
+            setIsEditing={setIsEditing}
+            editActionsRef={editActionsRef}
+            onEditStatusChange={setEditStatus}
           />
         </div>
       )}

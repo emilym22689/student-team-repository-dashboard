@@ -3,15 +3,55 @@ import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
 import LoginButton from "./LoginButton.jsx";
 
-function NavigationBar({
+function EditControls({isEditing, onEdit, onSave, onCancel, canSave, saving}) {
+  if(!isEditing) {
+    return (
+      <button
+        type="button"
+        className="edit-btn"
+        onClick={onEdit}
+        aria-label="Edit this page"
+        title="Edit"
+      >
+        <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+      </button>
+    );
+  }
+
+  return (
+    <div className="d-flex gap-2">
+      <button
+        type="button"
+        className="btn btn-primary btn-sm"
+        onClick={onSave}
+        disabled={!canSave || saving}
+      >
+        {saving ? "Saving..." : "Save"}
+      </button>
+      <button
+        type="button"
+        className="btn btn-outline-secondary btn-sm"
+        onClick={onCancel}
+        disabled={saving}
+      >
+        Cancel
+      </button>
+    </div>
+  );
+}
+
+export default function NavigationBar({
   name,
+  user,
+  onSignIn,
+  onSignOut,
+  onMyPortfolio,
   onBrandClick,
   onHomeClick,
-  isOwner,
   showHomeLink,
-  showEditButton,
-  onEditClick,
+  canEditHere,
   isEditing,
+  onEditClick,
   onSaveEdit,
   onCancelEdit,
   canSaveEdit,
@@ -20,8 +60,7 @@ function NavigationBar({
   return (
     <Navbar expand="lg" className="nav-bar">
       <Container fluid className="nav-container">
-        <Navbar.Brand className="brand-link" onClick={onBrandClick}>
-          {name || "Github Portfolio"}
+        <Navbar.Brand className="brand-link" href="/" onClick={onBrandClick}>Github Portfolio
         </Navbar.Brand>
         <Nav className="me-auto">
           {showHomeLink && (
@@ -29,8 +68,13 @@ function NavigationBar({
               Home
             </Nav.Link>
           )}
+          {user && (
+            <Nav.Link onClick={onMyPortfolio}>
+              My portfolio
+            </Nav.Link>
+          )}
         </Nav>
-        {isOwner && showEditButton && (
+        {/* {isOwner && showEditButton && (
           isEditing ? (
             <div className="nav-edit-actions">
               <button
@@ -61,13 +105,23 @@ function NavigationBar({
               <span className="material-symbols-outlined" aria-hidden="true">edit</span>
             </button>
           )
+        )} */}
+        {canEditHere && (
+            <EditControls
+              isEditing={isEditing}
+              onEdit={onEditClick}
+              onSave={onSaveEdit}
+              onCancel={onCancelEdit}
+              canSave={canSaveEdit}
+              saving={isSavingEdit}
+            />
         )}
+        
         <div className="d-flex justify-content-end p-2">
-          <LoginButton/>
+          <LoginButton onSignIn={onSignIn} onSignOut={onSignOut} />
         </div>
       </Container>
     </Navbar>
   );
 }
 
-export default NavigationBar;
