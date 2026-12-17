@@ -32,13 +32,18 @@ async function getGitAccount(username, refresh = false) {
     return json;
   }
 
-  async function getGitRepos(username) {
-    const response = await callBackend(username, "/repos");
-  if (!response.ok) {
-    console.warn(`Repos request failed with status ${response.status}`);
-    return [];
-  }
-  return response.json();
+  async function getGitRepos(username, refresh = false) {
+    const response = await callBackend(
+      username,
+      `/repos${refresh ? "?refresh=true" : ""}`,
+    );
+    if (!response.ok) {
+      const message = `Repos request failed with status ${response.status}`;
+      console.warn(message);
+      if (refresh) throw new Error(message);
+      return [];
+    }
+    return response.json();
 }
 
   const repoKey = (repo) =>
@@ -57,6 +62,8 @@ const App = () => {
   //profile data
   const [profile, setProfile] = useState(null);
   const [repos,setRepos] = useState([]);
+  const [refreshingRepos, setRefreshingRepos] = useState(false);
+  const [repoRefreshError, setRepoRefreshError] = useState("");
 
   //edits
   const [repoEdits, setRepoEdits] = useState({});
@@ -218,6 +225,21 @@ const App = () => {
     setRepoEdits((current) => ({ ...current, [repoId]: { ...current[repoId], ...updates } }));
   }
 
+  async function refreshRepos() {
+    if (!name || refreshingRepos) return;
+    setRefreshingRepos(true);
+    setRepoRefreshError("");
+    try {
+      const latestRepos = await getGitRepos(name, true);
+      setRepos(latestRepos.map((repo) => ({ ...repo, id: repoKey(repo) })));
+    } catch (err) {
+      console.error("Could not refresh repositories from GitHub:", err);
+      setRepoRefreshError("Could not refresh repositories from GitHub. Please try again.");
+    } finally {
+      setRefreshingRepos(false);
+    }
+  }
+
   function handleProfileSave(updates){
     setProfileEdits((current) => ({ ...current, [name]: { ...current[name], ...updates} }));
 
@@ -305,6 +327,9 @@ const App = () => {
             key={name}
             repos={allRepos}
             isOwner={isOwner}
+            onRefresh={refreshRepos}
+            refreshing={refreshingRepos}
+            refreshError={repoRefreshError}
             onToggleVisibility={(repoId, visibility) => handleRepoSave(repoId, { visibility })}
             onOpenRepo={(repoId) => {
               setSelectedRepoId(repoId);

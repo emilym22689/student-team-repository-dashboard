@@ -4,7 +4,15 @@ import Row from "react-bootstrap/Row";
 
 const maxRepos = 8;
 
-export default function ReposGrid({repos, isOwner, onToggleVisibility, onOpenRepo}) {
+export default function ReposGrid({
+  repos,
+  isOwner,
+  onRefresh,
+  refreshing,
+  refreshError,
+  onToggleVisibility,
+  onOpenRepo,
+}) {
   const [visibleCount, setVisibleCount] = useState(maxRepos);
   const shown = isOwner ? repos : repos.filter((repo) => repo.visibility);
   const nothingPublished = repos.every((repo) => !repo.visibility);
@@ -14,7 +22,24 @@ export default function ReposGrid({repos, isOwner, onToggleVisibility, onOpenRep
 
   return (
     <section id="repos" className="repo-container">
-      <h2 className="prj-title">Projects</h2>
+      <div className="projects-header">
+        <h2 className="prj-title">Projects</h2>
+        {isOwner && (
+          <button
+            type="button"
+            className="btn btn-outline-secondary btn-sm"
+            onClick={onRefresh}
+            disabled={refreshing}
+          >
+            {refreshing ? "Refreshing..." : "Refresh from GitHub"}
+          </button>
+        )}
+      </div>
+      {refreshError && (
+        <p className="text-danger mb-2" role="alert">
+          {refreshError}
+        </p>
+      )}
 
       {isOwner && repos.length > 0 && nothingPublished && (
         <div className="alert alert-info" role="status">
