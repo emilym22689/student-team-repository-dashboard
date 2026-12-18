@@ -10,7 +10,8 @@ import { useAuth, useCanEdit } from "./components/Auth"
 
 //temp test
 //hides repos for accounts that havent been created before
-const HIDE_NEW_ACCOUNT_REPOS = import.meta.env.VITE_HIDE_NEW_ACCOUNT_REPOS !== "false";
+// const HIDE_NEW_ACCOUNT_REPOS = import.meta.env.VITE_HIDE_NEW_ACCOUNT_REPOS !== "false";
+const HIDE_NEW_ACCOUNT_REPOS = import.meta.env.VITE_HIDE_NEW_ACCOUNT_REPOS === "true";
 
 const callBackend = (username, suffix = "") =>
   fetch(`/api/github/users/${encodeURIComponent(username)}${suffix}`);
