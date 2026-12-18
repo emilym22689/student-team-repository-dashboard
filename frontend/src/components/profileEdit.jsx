@@ -1,22 +1,11 @@
 import {useEffect, useImperativeHandle, useState} from "react";
-import "./editStyle.css";
-
-function PenButton({onClick}) {
-    return (
-        <button type="button" className="edit-btn"
-        onClick={onClick}
-        aria-label="Edit this project"
-        title="Edit">
-            <span className="material-symbols-outlined" aria-hidden="true">edit</span>
-        </button>
-    )
-}
+import "../App.css";
 
 function toForm(repo) {
     return {
         role: repo.role ?? "",
         description: repo.description ?? "",
-        visbility: Boolean(repo.visbility),
+        visbility: Boolean(repo.visibility),
         tags: (repo.tags ?? []).join(", "),
         status: repo.status ?? "In progress",
     };
@@ -37,19 +26,27 @@ export function EditRepoForm({
     const[error, setError] = useState("");
 
     //changes were made to the form, but not yet saved
-    const isDirty = Object.keys(saved).some(key => saved[key] !== draft[key]);
 
+    const editing = isOwner && isEditing;
+    
+    const isDirty = editing && Object.keys(saved).some((key) => saved[key] !== draft[key])
     const setField = (name, value) => setDraft((current) => ({...current, [name]: value}));
 
     useEffect(() => {
-        if(!isEditing || !isDirty) return;
+        if(editing) setDraft(toForm(repo));
+    })
+
+    
+
+    useEffect(() => {
+        if(!editing || !isDirty) return;
         const warn = (event) => {
             event.preventDefault();
             event.returnValue = "";
         };
         window.addEventListener("beforeunload", warn);
         return () => window.removeEventListener("beforeunload", warn);
-    }, [isEditing, isDirty]);
+    }, [editing, isDirty]);
 
     function handleCancel() {
         //if changes were made
@@ -67,7 +64,7 @@ export function EditRepoForm({
                 role: draft.role,
                 description: draft.description,
                 status: draft.status,
-                visibility: draft. visibility,
+                visibility: draft.visibility,
                 tags: draft.tags.split(",").map((tag) => tag.trim()).filter(Boolean)
             });
             setIsEditing(false);
@@ -93,11 +90,8 @@ export function EditRepoForm({
             <div>
                 <div className="repo-desc">      
 
-                    <h2>About this project</h2>
-                    <p>{repo.description || "No description yet."}</p>
-
-                    <h3>My role</h3>
-                    <p>{repo.role || "No role added yet."}</p>
+                    {(isOwner || repo.description) && (<><h2>About this project</h2><p>{repo.description || "No description yet."}</p></>)}
+                    {(isOwner || repo.role) && (<><h3>My role</h3><p>{repo.role || "No role added yet."}</p></>)}
 
                     <p><b>Status:</b> {repo.status || "Not set"} </p>
 
@@ -111,9 +105,9 @@ export function EditRepoForm({
                         </ul>
                     )}
 
-                    {/* {isOwner && !repo.visible && (
+                    {isOwner && !repo.visibility && (
                         <p className="text-muted"> <i>Hidden from visitors.</i></p>
-                    )} */}
+                    )}
                 </div>
             </div>
         );
@@ -129,7 +123,7 @@ export function EditRepoForm({
                 <div className="d-flex justify-content-between align-items-start mb-3">
                     <h2>Editing</h2>
                 </div>
-        <div className="repo-desc">
+        <div className="edit-desc">
         <div className="mb-3">
           <label htmlFor={`description-${repo.id}`} className="form-label">
             About this project
@@ -168,7 +162,6 @@ export function EditRepoForm({
           >
             <option>Completed</option>
             <option>In progress</option>
-            <option>Archived</option>
           </select>
         </div>
 
@@ -187,13 +180,13 @@ export function EditRepoForm({
 
         <div className="form-check mb-3">
           <input
-            id={`visible-${repo.id}`}
-            className="form-check-input"
+            id={`visibility-${repo.id}`}
+            className="repo-visibility form-check-input"
             type="checkbox"
-            checked={draft.visible}
-            onChange={(e) => setField("visible", e.target.checked)}
+            checked={draft.visibility}
+            onChange={(e) => setField("visibility", e.target.checked)}
           />
-          <label htmlFor={`visible-${repo.id}`} className="form-check-label">
+          <label htmlFor={`visibility-${repo.id}`} className="form-check-label">
             Show on my page
           </label>
         </div>

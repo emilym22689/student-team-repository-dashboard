@@ -1,5 +1,5 @@
-import "./repoStyle.css";
-import { EditRepoForm } from "./edit";
+import "../App.css";
+import { EditRepo } from "./editRepo";
 
 function RepoPage({
   repo,
@@ -19,7 +19,7 @@ function RepoPage({
       <div className="repo-head">
         <div className="repo-desc">
           <h1>{repo?.name ?? "Repo Title"}</h1>
-          <EditRepoForm
+          <EditRepo
               repo={repo}
               isOwner={isOwner}
               onSave={onSave}
@@ -32,12 +32,10 @@ function RepoPage({
       </div>
 
       <div className="repo-content">
-        <div className="repo-demo">
-          <h2>Demo</h2>
-        </div>
+        
         <div className="repo-info">
-          <div className="contribution">
-            
+          <div className="repo-readme">
+            <h2>README</h2>
           </div>
           <div className="commit">
             <h2>Commits [Recent Activity]</h2>

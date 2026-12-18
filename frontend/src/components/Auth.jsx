@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "https://d2qe55m16igkqi.cloudfront.net"; 
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000"; 
                                     //change to "http://localhost:3000" for local testing
                                     //change to "https://d2qe55m16igkqi.cloudfront.net" for production deployment
 
