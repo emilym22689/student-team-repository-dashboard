@@ -123,4 +123,47 @@ router.get('/users/:username/repos', async (req, res) => {
   }
 });
 
+/* GET /api/github/repos/:owner/:repo/details  (readme, languages, last 3 commits) */
+router.get('/repos/:owner/:repo/details', async (req, res) => {
+  const base = `https://api.github.com/repos/${encodeURIComponent(req.params.owner)}/${encodeURIComponent(req.params.repo)}`;
+  const get = (path, headers = githubHeaders()) => fetch(`${base}${path}`, { headers });
+
+  try {
+    const [readmeRes, langRes, commitRes] = await Promise.all([
+      get('/readme', { ...githubHeaders(), Accept: 'application/vnd.github.raw+json' }),
+      get('/languages'),
+      get('/commits?per_page=3'),
+    ]);
+
+    // a missing README (404) or empty repo (409 on commits) is normal, not an error
+    const failed = [langRes, commitRes].find((r) => !r.ok && r.status !== 409);
+    if (failed) {
+      return res.status(failed.status).json({ error: `GitHub returned ${failed.status}` });
+    }
+
+    const readme = readmeRes.ok ? await readmeRes.text() : null;
+    const languages = await langRes.json(); // { JavaScript: 12345, CSS: 678 } in bytes
+    const total = Object.values(languages).reduce((a, b) => a + b, 0);
+    const languageList = Object.entries(languages).map(([name, bytes]) => ({
+      name,
+      bytes,
+      percent: total ? Math.round((bytes / total) * 1000) / 10 : 0,
+    }));
+    const commits = commitRes.ok
+      ? (await commitRes.json()).map((c) => ({
+          sha: c.sha,
+          message: c.commit.message.split('\n')[0],
+          author: c.commit.author?.name ?? c.author?.login ?? 'Unknown',
+          date: c.commit.author?.date,
+          url: c.html_url,
+        }))
+      : [];
+
+    res.json({ readme, languages: languageList, commits });
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ error: 'Failed to reach GitHub' });
+  }
+});
+
 export default router;

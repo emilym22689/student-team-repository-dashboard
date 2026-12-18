@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import "../App.css";
 import { EditRepo } from "./editRepo";
 
@@ -11,6 +14,28 @@ function RepoPage({
   editActionsRef,
   onEditStatusChange,
 }) {
+  const [details, setDetails] = useState(null);
+  const [detailsError, setDetailsError] = useState("");
+
+  // repo.url is https://github.com/<owner>/<name>
+  const repoUrl = repo?.url ?? repo?.html_url ?? "https://github.com";
+  const [owner] = repoUrl.replace("https://github.com/", "").split("/");
+
+  useEffect(() => {
+    if (!repo?.name) return;
+    let cancelled = false;
+    fetch(`/api/github/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo.name)}/details`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`status ${r.status}`);
+        return r.json();
+      })
+      .then((data) => !cancelled && setDetails(data))
+      .catch(() => !cancelled && setDetailsError("Could not load repo info from GitHub."));
+    return () => {
+      cancelled = true;
+    };
+  }, [owner, repo?.name]);
+
   return (
     <section>
       <button className="material-symbols-outlined back-btn" type="button" onClick={onBack}>
@@ -28,6 +53,19 @@ function RepoPage({
               editActionsRef={editActionsRef}
               onEditStatusChange={onEditStatusChange}
             />
+          <div className="repo-languages">
+            <h2>Languages</h2>
+            {!details && !detailsError && <p>Loading…</p>}
+            {detailsError && <p>{detailsError}</p>}
+            {details?.languages.length === 0 && <p>No language data.</p>}
+            {details?.languages.map((l) => (
+              <div key={l.name} className="lang-row">
+                <span>{l.name}</span>
+                <div className="lang-bar"><div style={{ width: `${l.percent}%` }} /></div>
+                <span>{l.percent}%</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -36,14 +74,26 @@ function RepoPage({
         <div className="repo-info">
           <div className="repo-readme">
             <h2>README</h2>
+            {!details && !detailsError && <p>Loading…</p>}
+            {details && (details.readme
+              ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{details.readme}</ReactMarkdown>
+              : <p>No README found.</p>)}
           </div>
           <div className="commit">
-            <h2>Commits [Recent Activity]</h2>
+            <h2>Recent Commits</h2>
+            {details?.commits.length === 0 && <p>No commits.</p>}
+            {details?.commits.map((c) => (
+              <p key={c.sha}>
+                <a href={c.url} target="_blank" rel="noreferrer">{c.message}</a>
+                <br />
+                <small>{c.author} · {new Date(c.date).toLocaleDateString()}</small>
+              </p>
+            ))}
           </div>
         </div>
         <div className="git-link">
           <h3>Want to see more?</h3>
-          <a href={repo?.html_url ?? "https://github.com"} target="_blank" rel="noreferrer">
+          <a href={repoUrl} target="_blank" rel="noreferrer">
             Github
           </a>
         </div>
