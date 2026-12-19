@@ -29,6 +29,7 @@ router.get('/users/:username', async (req, res) => {
         return res.json({
           login: saved.login,
           avatarUrl: saved.avatarUrl,
+          extras: saved.extras,
           ...hit.stats,
         });
       }
@@ -62,7 +63,9 @@ router.get('/users/:username', async (req, res) => {
       avatarUrl: u.avatar_url,
     });
     statsCache.set(key, { stats, at: Date.now() });
-    res.json({ login: u.login, avatarUrl: u.avatar_url, ...stats });
+    // saveUser never touches the owner's edits, so read them back
+    const saved = await findUser(u.login);
+    res.json({ login: u.login, avatarUrl: u.avatar_url, extras: saved?.extras, ...stats });
   } catch (err) {
     console.error(err);
     res.status(502).json({ error: 'Failed to reach GitHub or the database' });
@@ -111,6 +114,10 @@ router.get('/users/:username/repos', async (req, res) => {
         { githubId: o.id, login: o.login, displayName: o.login, avatarUrl: o.avatar_url },
         repos,
       );
+      // answer from the database so the owner's saved edits (role, tags,
+      // visibility, ...) are included, not lost on a refresh
+      const saved = await findRepos(username);
+      if (saved) return res.json(saved);
     }
     res.json(
       repos.map(({ name, description, url, updatedAt }) => ({
@@ -120,6 +127,49 @@ router.get('/users/:username/repos', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(502).json({ error: 'Failed to reach GitHub or the database' });
+  }
+});
+
+/* GET /api/github/repos/:owner/:repo/details  (readme, languages, last 3 commits) */
+router.get('/repos/:owner/:repo/details', async (req, res) => {
+  const base = `https://api.github.com/repos/${encodeURIComponent(req.params.owner)}/${encodeURIComponent(req.params.repo)}`;
+  const get = (path, headers = githubHeaders()) => fetch(`${base}${path}`, { headers });
+
+  try {
+    const [readmeRes, langRes, commitRes] = await Promise.all([
+      get('/readme', { ...githubHeaders(), Accept: 'application/vnd.github.raw+json' }),
+      get('/languages'),
+      get('/commits?per_page=3'),
+    ]);
+
+    // a missing README (404) or empty repo (409 on commits) is normal, not an error
+    const failed = [langRes, commitRes].find((r) => !r.ok && r.status !== 409);
+    if (failed) {
+      return res.status(failed.status).json({ error: `GitHub returned ${failed.status}` });
+    }
+
+    const readme = readmeRes.ok ? await readmeRes.text() : null;
+    const languages = await langRes.json(); // { JavaScript: 12345, CSS: 678 } in bytes
+    const total = Object.values(languages).reduce((a, b) => a + b, 0);
+    const languageList = Object.entries(languages).map(([name, bytes]) => ({
+      name,
+      bytes,
+      percent: total ? Math.round((bytes / total) * 1000) / 10 : 0,
+    }));
+    const commits = commitRes.ok
+      ? (await commitRes.json()).map((c) => ({
+          sha: c.sha,
+          message: c.commit.message.split('\n')[0],
+          author: c.commit.author?.name ?? c.author?.login ?? 'Unknown',
+          date: c.commit.author?.date,
+          url: c.html_url,
+        }))
+      : [];
+
+    res.json({ readme, languages: languageList, commits });
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ error: 'Failed to reach GitHub' });
   }
 });
 

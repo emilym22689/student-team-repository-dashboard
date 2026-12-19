@@ -7,6 +7,10 @@ CREATE TABLE users (
     description TEXT, 
     contact_email TEXT,
     --contact_linkedin TEXT,
+    tags TEXT[],
+    --skills the owner lists on their profile
+    avatar_override TEXT,
+    --profile picture link set by the owner; NULL = use the GitHub avatar (avatar_url)
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     --timestampz: time zones
 );

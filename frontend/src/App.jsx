@@ -6,7 +6,7 @@ import EditProfile from "./components/EditProfile";
 import ReposGrid from "./components/ReposGrid";
 import RepoPage from "./components/RepoPage";
 import SearchPage from "./SearchPage";
-import { useAuth, useCanEdit } from "./components/Auth"
+import { useAuth, useCanEdit, authHeader } from "./components/Auth"
 
 //temp test
 //hides repos for accounts that havent been created before
@@ -46,6 +46,16 @@ async function getGitAccount(username, refresh = false) {
     }
     return response.json();
 }
+
+  // PUT the owner's edits; the backend checks the signed-in user owns the page
+  async function saveToBackend(url, body) {
+    const response = await fetch(url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(`Save failed with status ${response.status}`);
+  }
 
   const repoKey = (repo) =>
   repo.id ?? repo.githubRepoId ?? repo.github_repo_id ?? repo.repoId ?? repo.name;
@@ -99,11 +109,12 @@ const App = () => {
   const isOwner = canEdit;
 
   //what screen shows
-  const accountIsNew = !repos.some((repo) => repo.visibility);
-  const defaultVisible = !HIDE_NEW_ACCOUNT_REPOS && accountIsNew;
+  // repos the owner never chose for (visibility null) fall back to the default;
+  // an explicit false from the database stays hidden
+  const defaultVisible = !HIDE_NEW_ACCOUNT_REPOS;
   const allRepos = repos.map((repo) => ({
     ...repo,
-    visibility: Boolean(repo.visibility) || defaultVisible,
+    visibility: repo.visibility ?? defaultVisible,
     ...repoEdits[repo.id],
   }));
 
@@ -136,10 +147,13 @@ const App = () => {
     ]);
     if (!acc || requestId !== latestRequest.current) return false;
     setRepos(userRepos.map((repo) => ({ ...repo, id: repoKey(repo)})));
+    // everything saved comes from the database now, so drop any local overrides
+    setRepoEdits({});
+    setProfileEdits((current) => ({ ...current, [acc.login]: acc.extras ?? {} }));
     setProfile({
       avatar: acc.avatarUrl,
       name: acc.login,
-      createdAt: acc.createdAt,
+      createdAt: acc.createdAt?.split("T")[0],
       followers: acc.followers,
       publicRepos: acc.publicRepos,
     });
@@ -221,9 +235,29 @@ const App = () => {
     else setIsEditing(false);
   }
 
-  function handleRepoSave(repoId, updates) {
-    //remembers the edit for the rest of the session
+  // saves to the database first; throws if it fails so the edit form can show its error
+  async function handleRepoSave(repoId, updates) {
+    const repo = repos.find((r) => r.id === repoId);
+    if (!repo) throw new Error("Repo not found");
+    // always store the visibility the owner currently sees, so saving any other
+    // field doesn't create a row that silently hides the repo
+    const shown = allRepos.find((r) => r.id === repoId)?.visibility;
+    await saveToBackend(
+      `/api/portfolio/repos/${encodeURIComponent(name)}/${encodeURIComponent(repo.name)}`,
+      { visibility: shown, ...updates },
+    );
     setRepoEdits((current) => ({ ...current, [repoId]: { ...current[repoId], ...updates } }));
+  }
+
+  // the visibility checkbox has no form to show an error in
+  async function handleToggleVisibility(repoId, visibility) {
+    setRepoRefreshError("");
+    try {
+      await handleRepoSave(repoId, { visibility });
+    } catch (err) {
+      console.error("Could not save visibility:", err);
+      setRepoRefreshError("Could not save your change. Please try again.");
+    }
   }
 
   async function refreshRepos() {
@@ -233,6 +267,7 @@ const App = () => {
     try {
       const latestRepos = await getGitRepos(name, true);
       setRepos(latestRepos.map((repo) => ({ ...repo, id: repoKey(repo) })));
+      setRepoEdits({}); // the refreshed list already includes the saved edits
     } catch (err) {
       console.error("Could not refresh repositories from GitHub:", err);
       setRepoRefreshError("Could not refresh repositories from GitHub. Please try again.");
@@ -241,9 +276,9 @@ const App = () => {
     }
   }
 
-  function handleProfileSave(updates){
-    setProfileEdits((current) => ({ ...current, [name]: { ...current[name], ...updates} }));
-
+  async function handleProfileSave(updates) {
+    await saveToBackend(`/api/portfolio/users/${encodeURIComponent(name)}`, updates);
+    setProfileEdits((current) => ({ ...current, [name]: { ...current[name], ...updates } }));
   }
 
   //if viewer stops being owner, end edit
@@ -331,7 +366,7 @@ const App = () => {
             onRefresh={refreshRepos}
             refreshing={refreshingRepos}
             refreshError={repoRefreshError}
-            onToggleVisibility={(repoId, visibility) => handleRepoSave(repoId, { visibility })}
+            onToggleVisibility={handleToggleVisibility}
             onOpenRepo={(repoId) => {
               setSelectedRepoId(repoId);
               goTo("repoPage");
