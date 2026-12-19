@@ -13,7 +13,7 @@ function EditControls({isEditing, onEdit, onSave, onCancel, canSave, saving}) {
         aria-label="Edit this page"
         title="Edit"
       >
-        <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+        <span className="material-symbols-outlined" aria-hidden="true">edit_square</span>
       </button>
     );
   }
@@ -24,18 +24,20 @@ function EditControls({isEditing, onEdit, onSave, onCancel, canSave, saving}) {
         type="button"
         className="btn btn-primary btn-sm save-btn"
         onClick={onSave}
-        disabled={!canSave || saving}
-      >
-        {saving ? "Saving..." : "Save"}
-      </button>
-      <button
-        type="button"
-        className="btn btn-outline-secondary btn-sm cancel-btn"
-        onClick={onCancel}
         disabled={saving}
       >
-        Cancel
+        {saving ? "Saving..." : canSave ? "Save" : "Done"}
       </button>
+      {canSave && (
+        <button
+          type="button"
+          className="btn btn-outline-secondary btn-sm cancel-btn"
+          onClick={onCancel}
+          disabled={saving}
+        >
+          Cancel
+        </button>
+      )}
     </div>
   );
 }
@@ -60,7 +62,7 @@ export default function NavigationBar({
   return (
     <Navbar expand="lg" className="nav-bar">
       <Container fluid className="nav-container">
-        <Navbar.Brand className="brand-link" href="/" onClick={onBrandClick}>Github Portfolio
+        <Navbar.Brand className="brand-link" href="/" onClick={onBrandClick}>Gitfolio
         </Navbar.Brand>
         <Nav className="me-auto">
           {showHomeLink && (
@@ -74,38 +76,7 @@ export default function NavigationBar({
             </Nav.Link>
           )}
         </Nav>
-        {/* {isOwner && showEditButton && (
-          isEditing ? (
-            <div className="nav-edit-actions">
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={onSaveEdit}
-                disabled={!canSaveEdit || isSavingEdit}
-              >
-                {isSavingEdit ? "Saving..." : "Save"}
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-light btn-sm"
-                onClick={onCancelEdit}
-                disabled={isSavingEdit}
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="nav-edit-btn"
-              onClick={onEditClick}
-              aria-label="Edit this project"
-              title="Edit"
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">edit</span>
-            </button>
-          )
-        )} */}
+        
         {canEditHere && (
             <EditControls
               isEditing={isEditing}

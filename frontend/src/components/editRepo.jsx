@@ -2,12 +2,12 @@ import "../App.css";
 import useEditForm, { joinTags, splitTags } from "../hooks/useEditForm";
 import FormField from "./FormField";
 
-const statusOptions = ["Completed", "In progress"];
+const statusOptions = ["Not set", "Completed", "In progress"];
 
 const toForm = (repo) => ({
   role: repo.role ?? "",
   description: repo.description ?? "",
-  status: repo.status ?? "In progress",
+  status: repo.status || "Not set",
   visibility: Boolean(repo.visibility),
   tags: joinTags(repo.tags),
 });
@@ -31,7 +31,7 @@ export function EditRepo({
       onSave(repo.id, {
         role: d.role,
         description: d.description,
-        status: d.status,
+        status: d.status === "Not set" ? "" : d.status,
         visibility: d.visibility,
         tags: splitTags(d.tags),
       }),

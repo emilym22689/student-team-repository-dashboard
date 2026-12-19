@@ -77,7 +77,6 @@ const App = () => {
   const [repoRefreshError, setRepoRefreshError] = useState("");
 
   //edits
-  const [repoEdits, setRepoEdits] = useState({});
   const [profileEdits, setProfileEdits] = useState({});
 
   //screen state
@@ -115,7 +114,6 @@ const App = () => {
   const allRepos = repos.map((repo) => ({
     ...repo,
     visibility: repo.visibility ?? defaultVisible,
-    ...repoEdits[repo.id],
   }));
 
   const selectedRepo = allRepos.find((repo) => repo.id === selectedRepoId) ?? null;
@@ -147,8 +145,6 @@ const App = () => {
     ]);
     if (!acc || requestId !== latestRequest.current) return false;
     setRepos(userRepos.map((repo) => ({ ...repo, id: repoKey(repo)})));
-    // everything saved comes from the database now, so drop any local overrides
-    setRepoEdits({});
     setProfileEdits((current) => ({ ...current, [acc.login]: acc.extras ?? {} }));
     setProfile({
       avatar: acc.avatarUrl,
@@ -211,7 +207,6 @@ const App = () => {
 
   //sign in and out
   function handleSignIn() {
-    sessionStorage.setItem("signInReturn", window.location.pathname);
     login();
   }
 
@@ -221,7 +216,7 @@ const App = () => {
     ) {
       return;
     }
-    setIsRepoEditing(false)
+    setIsEditing(false);
     logout();
   }
 
@@ -232,6 +227,11 @@ const App = () => {
 
   function handleCancelEdit() {
     if (editActionsRef.current) editActionsRef.current.cancel();
+    else setIsEditing(false);
+  }
+
+  function handleSaveEdit() {
+    if (editStatus.canSave) editActionsRef.current?.save();
     else setIsEditing(false);
   }
 
@@ -246,18 +246,9 @@ const App = () => {
       `/api/portfolio/repos/${encodeURIComponent(name)}/${encodeURIComponent(repo.name)}`,
       { visibility: shown, ...updates },
     );
-    setRepoEdits((current) => ({ ...current, [repoId]: { ...current[repoId], ...updates } }));
-  }
-
-  // the visibility checkbox has no form to show an error in
-  async function handleToggleVisibility(repoId, visibility) {
-    setRepoRefreshError("");
-    try {
-      await handleRepoSave(repoId, { visibility });
-    } catch (err) {
-      console.error("Could not save visibility:", err);
-      setRepoRefreshError("Could not save your change. Please try again.");
-    }
+    setRepos((current) =>
+      current.map((item) => item.id === repo.id ? { ...item, ...updates } : item),
+    );
   }
 
   async function refreshRepos() {
@@ -267,7 +258,6 @@ const App = () => {
     try {
       const latestRepos = await getGitRepos(name, true);
       setRepos(latestRepos.map((repo) => ({ ...repo, id: repoKey(repo) })));
-      setRepoEdits({}); // the refreshed list already includes the saved edits
     } catch (err) {
       console.error("Could not refresh repositories from GitHub:", err);
       setRepoRefreshError("Could not refresh repositories from GitHub. Please try again.");
@@ -305,10 +295,7 @@ const App = () => {
     if (!user || !cameFromSignIn || signInHandled.current) return;
     signInHandled.current = true;
     if (startedFromUrl.current) return;
-    const returnTo = sessionStorage.getItem("signInReturn");
-    sessionStorage.removeItem("signInReturn");
-    const viewedBefore = returnTo && returnTo !== "/" ? decodeURIComponent(returnTo.slice(1)) : null;
-    searchUser(viewedBefore ?? user.login);
+    searchUser(user.login);
   }, [user]);
   
   return (
@@ -331,7 +318,7 @@ const App = () => {
         canEditHere={isOwner && page !== "search"}
         isEditing={isEditing && isOwner}
         onEditClick={() => isOwner && setIsEditing(true)}
-        onSaveEdit={() => editActionsRef.current?.save()}
+        onSaveEdit={handleSaveEdit}
         onCancelEdit={handleCancelEdit}
         canSaveEdit={editStatus.canSave}
         isSavingEdit={editStatus.saving}
@@ -363,10 +350,11 @@ const App = () => {
             key={name}
             repos={allRepos}
             isOwner={isOwner}
+            isEditing={isEditing}
             onRefresh={refreshRepos}
             refreshing={refreshingRepos}
             refreshError={repoRefreshError}
-            onToggleVisibility={handleToggleVisibility}
+            onSaveRepo={handleRepoSave}
             onOpenRepo={(repoId) => {
               setSelectedRepoId(repoId);
               goTo("repoPage");

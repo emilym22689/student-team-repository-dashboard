@@ -88,7 +88,7 @@ export async function findRepos(username) {
     visibility: row.visibility,
     role: row.role ?? '',
     tags: row.tags ?? [],
-    status: row.status ?? 'In progress',
+    status: row.status ?? '',
   }));
 }
 

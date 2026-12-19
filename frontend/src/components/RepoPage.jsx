@@ -4,6 +4,35 @@ import remarkGfm from "remark-gfm";
 import "../App.css";
 import { EditRepo } from "./editRepo";
 
+const LANGUAGE_COLORS = {
+  javascript: "#f1e05a",
+  typescript: "#3178c6",
+  python: "#3572A5",
+  java: "#b07219",
+  html: "#e34c26",
+  css: "#663399",
+  go: "#00ADD8",
+  ruby: "#701516",
+  rust: "#dea584",
+  c: "#555555",
+  "c++": "#f34b7d",
+  "c#": "#178600",
+  php: "#4F5D95",
+  shell: "#89e051",
+  kotlin: "#A97BFF",
+  swift: "#F05138",
+  dart: "#00B4AB",
+  vue: "#41b883",
+  svelte: "#ff3e00",
+  elixir: "#6e4a7e",
+  scala: "#c22d40",
+  dockerfile: "#384d54",
+  "objective-c": "#438eff",
+};
+
+const getLanguageColor = (name) =>
+  LANGUAGE_COLORS[name.toLowerCase()] ?? "#636E9C";
+
 function RepoPage({
   repo,
   onBack,
@@ -61,7 +90,14 @@ function RepoPage({
             {details?.languages.map((l) => (
               <div key={l.name} className="lang-row">
                 <span>{l.name}</span>
-                <div className="lang-bar"><div style={{ width: `${l.percent}%` }} /></div>
+                <div className="lang-bar">
+                  <div
+                    style={{
+                      width: `${l.percent}%`,
+                      backgroundColor: getLanguageColor(l.name),
+                    }}
+                  />
+                </div>
                 <span>{l.percent}%</span>
               </div>
             ))}
@@ -83,9 +119,8 @@ function RepoPage({
             <h2>Recent Commits</h2>
             {details?.commits.length === 0 && <p>No commits.</p>}
             {details?.commits.map((c) => (
-              <p key={c.sha}>
+              <p key={c.sha} className="commit-entry">
                 <a href={c.url} target="_blank" rel="noreferrer">{c.message}</a>
-                <br />
                 <small>{c.author} · {new Date(c.date).toLocaleDateString()}</small>
               </p>
             ))}

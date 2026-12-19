@@ -26,6 +26,19 @@ function readCookie(req, name) {
   return hit ? hit.slice(name.length + 1) : null;
 }
 
+function safeReturnPath(value) {
+  if (
+    typeof value !== "string" ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\") ||
+    value.includes("#")
+  ) {
+    return "/";
+  }
+  return value;
+}
+
 const callbackUrl = (req) => {
    const origin = isProd ? FRONTEND_URL : `${req.protocol}://${req.get("host")}`;
    return `${origin}/api/auth/github/callback`;
@@ -33,7 +46,11 @@ const callbackUrl = (req) => {
 
 router.get("/github/login", (req, res) => {
   const state = crypto.randomBytes(16).toString("hex");
+  const returnTo = safeReturnPath(req.query.returnTo);
   res.cookie("gh_state", state, {
+    httpOnly: true, secure: isProd, sameSite: "lax", maxAge: 10 * 60 * 1000, path: "/api/auth",
+  });
+  res.cookie("gh_return", Buffer.from(returnTo).toString("base64url"), {
     httpOnly: true, secure: isProd, sameSite: "lax", maxAge: 10 * 60 * 1000, path: "/api/auth",
   });
   const params = new URLSearchParams({
@@ -73,8 +90,15 @@ router.get("/github/callback", async (req, res) => {
     const { login } = await userRes.json();
 
     const token = sign({ login, exp: Math.floor(Date.now() / 1000) + 12 * 3600 });
+    const savedReturnTo = readCookie(req, "gh_return");
+    const returnTo = safeReturnPath(
+      savedReturnTo ? Buffer.from(savedReturnTo, "base64url").toString("utf8") : "/",
+    );
     res.clearCookie("gh_state", { path: "/api/auth" });
-    res.redirect(`${FRONTEND_URL}/#token=${encodeURIComponent(token)}`);
+    res.clearCookie("gh_return", { path: "/api/auth" });
+    const redirectUrl = new URL(returnTo, FRONTEND_URL);
+    redirectUrl.hash = `token=${encodeURIComponent(token)}`;
+    res.redirect(redirectUrl.toString());
   } catch (err) {
     console.error(err);
     res.status(500).send("Sign-in error");

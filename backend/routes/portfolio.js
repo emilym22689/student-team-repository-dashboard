@@ -39,7 +39,7 @@ const PROFILE_FIELDS = {
 const REPO_FIELDS = {
   role: { valid: isText },
   description: { valid: isText },
-  status: { valid: (v) => STATUSES.includes(v) },
+  status: { valid: (v) => v === '' || STATUSES.includes(v) },
   visibility: { valid: (v) => typeof v === 'boolean' },
   tags: { valid: isTags },
 };

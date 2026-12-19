@@ -40,7 +40,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = () => {
-    window.location.href = `${API_URL}/api/auth/github/login`;
+    const returnTo = `${window.location.pathname}${window.location.search}`;
+    const params = new URLSearchParams({ returnTo });
+    window.location.href = `${API_URL}/api/auth/github/login?${params}`;
   };
 
   const logout = () => {
