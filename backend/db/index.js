@@ -84,7 +84,8 @@ export async function findRepos(username) {
     description: row.custom_description ?? row.description,
     url: `https://github.com/${row.github_username}/${row.name}`,
     updatedAt: row.last_updated,
-    visibility: row.visibility ?? false,
+    // null = the owner never chose; the frontend decides the default
+    visibility: row.visibility,
     role: row.role ?? '',
     tags: row.tags ?? [],
     status: row.status ?? 'In progress',

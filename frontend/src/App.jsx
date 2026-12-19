@@ -109,11 +109,12 @@ const App = () => {
   const isOwner = canEdit;
 
   //what screen shows
-  const accountIsNew = !repos.some((repo) => repo.visibility);
-  const defaultVisible = !HIDE_NEW_ACCOUNT_REPOS && accountIsNew;
+  // repos the owner never chose for (visibility null) fall back to the default;
+  // an explicit false from the database stays hidden
+  const defaultVisible = !HIDE_NEW_ACCOUNT_REPOS;
   const allRepos = repos.map((repo) => ({
     ...repo,
-    visibility: Boolean(repo.visibility) || defaultVisible,
+    visibility: repo.visibility ?? defaultVisible,
     ...repoEdits[repo.id],
   }));
 
@@ -238,9 +239,12 @@ const App = () => {
   async function handleRepoSave(repoId, updates) {
     const repo = repos.find((r) => r.id === repoId);
     if (!repo) throw new Error("Repo not found");
+    // always store the visibility the owner currently sees, so saving any other
+    // field doesn't create a row that silently hides the repo
+    const shown = allRepos.find((r) => r.id === repoId)?.visibility;
     await saveToBackend(
       `/api/portfolio/repos/${encodeURIComponent(name)}/${encodeURIComponent(repo.name)}`,
-      updates,
+      { visibility: shown, ...updates },
     );
     setRepoEdits((current) => ({ ...current, [repoId]: { ...current[repoId], ...updates } }));
   }
