@@ -139,7 +139,7 @@ const App = () => {
     setProfile({
       avatar: acc.avatarUrl,
       name: acc.login,
-      createdAt: acc.createdAt,
+      createdAt: acc.createdAt?.split("T")[0],
       followers: acc.followers,
       publicRepos: acc.publicRepos,
     });

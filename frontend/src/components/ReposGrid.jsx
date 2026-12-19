@@ -81,11 +81,11 @@ export default function ReposGrid({
                 />
               )}
 
-             <h3 style={isOwner ? { paddingLeft: 28 } : undefined}>
+             <h3 style={isOwner ? { padding: "0 28px" } : undefined}>
                 <button
                   type="button"
-                  className="btn btn-link text-reset text-decoration-none stretched-link px-4"
-                  style={{ font: "inherit", textAlign: "left" }}
+                  className="btn btn-link text-reset text-decoration-none stretched-link w-100 px-0"
+                  style={{ font: "inherit", textAlign: "center" }}
                 >
                   {repo.name}
                 </button>

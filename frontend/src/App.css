@@ -453,3 +453,65 @@ main {
     padding-bottom: 30px;
 }   
 
+
+.repo-languages {
+  text-align: left;
+  padding: 10px;
+  margin: 0 20px 50px;
+}
+
+.lang-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 50px;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+
+.lang-bar {
+  background: #fff;
+  border-radius: 6px;
+  height: 10px;
+  overflow: hidden;
+}
+
+.lang-bar > div {
+  background: #333;
+  height: 100%;
+}
+
+.repo-readme {
+  height: auto;
+  max-height: 400px;
+  overflow: auto;
+  text-align: left;
+}
+
+.repo-readme img { max-width: 100%; }
+
+.repo-readme h1,
+.repo-readme h2,
+.repo-readme h3 { font-size: 1.2em; }
+
+.repo-readme pre {
+  background: #fff;
+  padding: 8px;
+  border-radius: 6px;
+  overflow: auto;
+}
+
+.repo-readme code { font-size: 0.9em; }
+
+.commit {
+  height: auto;
+  min-height: 150px;
+  text-align: left;
+}
+
+/* README, commits and GitHub link share one width */
+.repo-readme,
+.commit,
+.git-link {
+  margin-left: 6%;
+  margin-right: 6%;
+}
