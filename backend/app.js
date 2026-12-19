@@ -9,6 +9,7 @@ import cors from 'cors';
 import indexRouter from './routes/index.js';
 import usersRouter from './routes/users.js';
 import githubRouter from './routes/github.js';
+import portfolioRouter from './routes/portfolio.js';
 import { router as authRouter, authenticate } from './auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -33,6 +34,7 @@ app.use('/api/auth', authRouter);
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
 app.use('/api/github', githubRouter);
+app.use('/api/portfolio', portfolioRouter);
 
 // catch 404 and forward to error handler
 app.use((req, res, next) => {

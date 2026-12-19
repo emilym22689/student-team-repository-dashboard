@@ -29,6 +29,7 @@ router.get('/users/:username', async (req, res) => {
         return res.json({
           login: saved.login,
           avatarUrl: saved.avatarUrl,
+          extras: saved.extras,
           ...hit.stats,
         });
       }
@@ -62,7 +63,9 @@ router.get('/users/:username', async (req, res) => {
       avatarUrl: u.avatar_url,
     });
     statsCache.set(key, { stats, at: Date.now() });
-    res.json({ login: u.login, avatarUrl: u.avatar_url, ...stats });
+    // saveUser never touches the owner's edits, so read them back
+    const saved = await findUser(u.login);
+    res.json({ login: u.login, avatarUrl: u.avatar_url, extras: saved?.extras, ...stats });
   } catch (err) {
     console.error(err);
     res.status(502).json({ error: 'Failed to reach GitHub or the database' });
@@ -111,6 +114,10 @@ router.get('/users/:username/repos', async (req, res) => {
         { githubId: o.id, login: o.login, displayName: o.login, avatarUrl: o.avatar_url },
         repos,
       );
+      // answer from the database so the owner's saved edits (role, tags,
+      // visibility, ...) are included, not lost on a refresh
+      const saved = await findRepos(username);
+      if (saved) return res.json(saved);
     }
     res.json(
       repos.map(({ name, description, url, updatedAt }) => ({
