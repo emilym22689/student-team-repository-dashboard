@@ -7,7 +7,7 @@ export default function LoginButton({ onSignIn, onSignOut }) {
 
   if (user) {
     return (
-      <span className="d-inline-flex align-items-center gap-2 text-light">
+      <span className="nav-user-status d-inline-flex align-items-center gap-2 text-light">
         <span>Signed in as <strong>{user.login}</strong></span>
         <button type="button" className="signout-btn btn btn-sm" onClick={onSignOut}>
           Sign out
